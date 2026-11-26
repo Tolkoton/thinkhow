@@ -411,3 +411,8 @@
 - Record: tasks/done/423-maintain-2026-11-18/report.md
 - Reason: All four questions hold. Every reference I could check matches what the report says about it. Both items of «Що зробити» and «Готово, коли» are answered: the maintain report is written, and the update question was asked and then answered by the runner. There is no open owner question, and the engine terms in the report are in English (runner, gate, commit, sealed contract tests).
 - Request: 20261118T111109Z-3e3bd8 (attempt 1)
+
+## 2026-11-26T16:54:59Z — 426-cleanup-2026-11-26 — READER_PASS
+- Record: tasks/done/426-cleanup-2026-11-26/report.md
+- Reason: The references I could check say what the report claims: the nightly output, the metrics records for fea3aa9, 90e6f19 and d4e07bc, the 41 signals in the 424 report, DeepConsent's timeout and commit b1f44cc for task 758. All four «Що зробити» items have an answer, and there is no open question for the owner. Technical terms stay English.
+- Request: 20261126T165417Z-975dc1 (attempt 1)
