@@ -1,57 +1,45 @@
 {
   "updates": [
     {
-      "name": "google-auth[requests]",
-      "current": "2.62.0",
-      "latest": "2.62.2",
-      "kind": "patch"
-    },
-    {
-      "name": "httpx2",
-      "current": "2.16.0",
-      "latest": "2.16.2",
-      "kind": "patch"
-    },
-    {
-      "name": "mypy",
-      "current": "2.4.0",
-      "latest": "2.4.1",
+      "name": "google-cloud-storage",
+      "current": "3.17.1",
+      "latest": "3.17.2",
       "kind": "patch"
     },
     {
       "name": "pydantic",
-      "current": "2.14.1",
-      "latest": "2.14.3",
+      "current": "2.14.3",
+      "latest": "2.14.4",
       "kind": "patch"
     },
     {
-      "name": "pydantic-settings",
-      "current": "2.16.1",
-      "latest": "2.16.3",
+      "name": "pyyaml",
+      "current": "6.0.3",
+      "latest": "6.0.4",
       "kind": "patch"
     },
     {
       "name": "ruff",
-      "current": "0.17.1",
-      "latest": "0.17.5",
+      "current": "0.17.5",
+      "latest": "0.17.6",
       "kind": "patch"
     },
     {
+      "name": "google-auth[requests]",
+      "current": "2.62.2",
+      "latest": "2.63.1",
+      "kind": "minor"
+    },
+    {
       "name": "import-linter",
-      "current": "2.15",
-      "latest": "2.16",
+      "current": "2.16",
+      "latest": "2.17",
       "kind": "minor"
     },
     {
       "name": "playwright",
       "current": "1.64.1",
       "latest": "1.65.2",
-      "kind": "minor"
-    },
-    {
-      "name": "pytest",
-      "current": "9.1.1",
-      "latest": "9.2.0",
       "kind": "minor"
     }
   ]
