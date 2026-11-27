@@ -416,3 +416,13 @@
 - Record: tasks/done/426-cleanup-2026-11-26/report.md
 - Reason: The references I could check say what the report claims: the nightly output, the metrics records for fea3aa9, 90e6f19 and d4e07bc, the 41 signals in the 424 report, DeepConsent's timeout and commit b1f44cc for task 758. All four «Що зробити» items have an answer, and there is no open question for the owner. Technical terms stay English.
 - Request: 20261126T165417Z-975dc1 (attempt 1)
+
+## 2026-11-27T16:46:28Z — 425-maintain-2026-11-26 — READER_BLOCK
+- Record: tasks/done/425-maintain-2026-11-26/report.md
+- Reason: Question 1 fails. The report puts the red test's AssertionError «у `_fails`, рядок 31», but line 31 of test_du_catchup_smoke.py is inside `_rewritten`. `_fails` is lines 25–27. That changes the diagnosis: line 31 fails when the breakage never happened (it was not live), not when the smoke passed when it should have failed. Proposal 761 repeats the wrong diagnosis. Questions 2–4 hold.
+- Request: 20261127T164546Z-cd6f38 (attempt 1)
+
+## 2026-11-27T16:47:27Z — 425-maintain-2026-11-26 — READER_PASS
+- Record: tasks/done/425-maintain-2026-11-26/report.md
+- Reason: All four questions hold. Every file, line, number and commit the report cites checks out against the maintain report, update-result.md, pyproject.toml, the test file, proposals 760 and 761, and .git/logs/HEAD. Both items of «Готово, коли» are done. The single owner question (update the 7 deps) is answered, so there is no open fork. The owner-facing terms (runner, gate, commit) are in English.
+- Request: 20261127T164638Z-a3bdfe (attempt 2)
