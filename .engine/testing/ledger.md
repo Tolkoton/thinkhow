@@ -2285,3 +2285,14 @@ Written by `.claude/hooks/testing.py` only: every decision of the testing manage
 ## 2026-11-18T11:12:38Z — deep-research-confirm-first — resealed on the owner's word
 - tests/contract/deep_confirm/test_dc_types.py: sealed again as it is now
 - the owner's «так»: `tasks/doing/758-open-item-deep-consent-minute-limit.md`; no objection round, no round counted
+
+## 2026-11-27T20:56:56Z — deep-research-agent — the slice opens
+- the code before it: 0c008e5d8a23
+- the board task: 314-real-deep-research
+<!-- row: {"utc": "2026-11-27T20:56:56Z", "type": "opened", "slice": "deep-research-agent", "base": "0c008e5d8a234342d528cd4f5dd70e7be4f026c4", "task": "314-real-deep-research"} -->
+
+## 2026-11-27T20:57:09Z — deep-research-agent — the manager's decision, point (a)
+- mandatory case O1: the contract names 14 hardest seam(s)
+- invariants: 7 (I1, I2, I3, I4, I5, I6, I7)
+- the tester writes the contract tests: O1: hardest_seams is not empty. The contract names 14 hardest seams (Seam 1 to Seam 14, among them exhaustive statuses, restart, no key, agent unavailable, the launch recorded before any reply output (Q17), the topic changing during collect, and a report Google no longer holds). Invariants are section named, count 7 (I1 to I7), so the slice is not 'nothing to interpret'. Whoever writes the tests owes one test_I<n>_ test per invariant. All four entries in existing_code_the_slice_changes have touc
+<!-- row: {"utc": "2026-11-27T20:57:09Z", "type": "decision", "point": "a", "slice": "deep-research-agent", "decision": "tester", "reason": "O1: hardest_seams is not empty. The contract names 14 hardest seams (Seam 1 to Seam 14, among them exhaustive statuses, restart, no key, agent unavailable, the launch recorded before any reply output (Q17), the topic changing during collect, and a report Google no longer holds). Invariants are section named, count 7 (I1 to I7), so the slice is not 'nothing to interpret'. Whoever writes the tests owes one test_I<n>_ test per invariant. All four entries in existing_code_the_slice_changes have touched: true, so O8 does not apply.", "request": "20261127T205656Z-8b1edd", "mandatory": {"O1": "the contract names 14 hardest seam(s)"}, "events_due": [], "block": null, "feature": null, "invariants": {"section": "named", "count": 7, "ids": ["I1", "I2", "I3", "I4", "I5", "I6", "I7"]}} -->
