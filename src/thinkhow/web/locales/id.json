@@ -90,5 +90,8 @@
   "step_no_answer": "tidak dijawab",
   "clearer_yes": "menjadi lebih jelas",
   "clearer_partly": "sedikit lebih jelas",
-  "clearer_no": "tidak lebih jelas"
+  "clearer_no": "tidak lebih jelas",
+  "deep_running": "Riset sedang berjalan — Anda bisa terus menulis atau pergi; laporannya akan muncul di sini begitu siap.",
+  "deep_broken": "Riset mendalam tidak dapat diselesaikan. Anda bisa memintanya lagi.",
+  "deep_expired": "Hasil riset sudah tidak tersedia: Google menyimpannya selama 7 hari, dan topik ini tidak dibuka dalam waktu tersebut. Anda bisa memintanya lagi."
 }

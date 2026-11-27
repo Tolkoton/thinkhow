@@ -90,5 +90,8 @@
   "step_no_answer": "ekkert svar",
   "clearer_yes": "það varð skýrara",
   "clearer_partly": "aðeins skýrara",
-  "clearer_no": "ekki skýrara"
+  "clearer_no": "ekki skýrara",
+  "deep_running": "Rannsóknin er í gangi — þú getur haldið áfram að skrifa eða farið; skýrslan birtist hér um leið og hún er tilbúin.",
+  "deep_broken": "Ekki tókst að ljúka ítarlegu rannsókninni. Þú getur beðið um hana aftur.",
+  "deep_expired": "Niðurstaða rannsóknarinnar er ekki lengur aðgengileg: Google geymir hana í 7 daga og efnið var ekki opnað á þeim tíma. Þú getur beðið um hana aftur."
 }

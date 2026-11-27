@@ -90,5 +90,8 @@
   "step_no_answer": "babu amsa",
   "clearer_yes": "ya ƙara bayyana",
   "clearer_partly": "ya ɗan ƙara bayyana",
-  "clearer_no": "bai ƙara bayyana ba"
+  "clearer_no": "bai ƙara bayyana ba",
+  "deep_running": "Ana ci gaba da bincike — kuna iya ci gaba da rubutu ko ku tafi; rahoton zai bayyana a nan da zarar ya kammala.",
+  "deep_broken": "Ba a iya kammala zurfin binciken ba. Kuna iya sake neman sa.",
+  "deep_expired": "Sakamakon binciken ba ya samuwa yanzu: Google na adana shi na kwana 7, kuma ba a buɗe batun a cikin wannan lokacin ba. Kuna iya sake neman sa."
 }

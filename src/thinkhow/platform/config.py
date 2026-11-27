@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     tts_endpoint: str = "https://eu-texttospeech.googleapis.com"
     tts_voice: str = "Kore"
     tts_timeout_s: float = 30.0
+    gemini_api_key: str = ""  # the Deep Research agent (ADR-0007); empty → no deep research
 
     @classmethod
     def settings_customise_sources(

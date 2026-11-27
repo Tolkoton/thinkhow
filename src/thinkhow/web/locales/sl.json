@@ -90,5 +90,8 @@
   "step_no_answer": "brez odgovora",
   "clearer_yes": "bolj jasno",
   "clearer_partly": "malo bolj jasno",
-  "clearer_no": "ni bolj jasno"
+  "clearer_no": "ni bolj jasno",
+  "deep_running": "Raziskava poteka — lahko pišete naprej ali odidete; poročilo se bo prikazalo tukaj, takoj ko bo pripravljeno.",
+  "deep_broken": "Poglobljene raziskave ni bilo mogoče dokončati. Lahko jo zahtevate znova.",
+  "deep_expired": "Rezultat raziskave ni več na voljo: Google ga hrani 7 dni, tema pa v tem času ni bila odprta. Lahko jo zahtevate znova."
 }

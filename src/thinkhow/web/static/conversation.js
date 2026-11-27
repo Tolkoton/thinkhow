@@ -281,6 +281,22 @@ function attach(doc, win) {
     error.textContent = "";
     controller.send(field.value);
   });
+  const researching = doc.getElementById("researching");
+  if (researching) {
+    createResearchWatch({
+      fetch: win.fetch.bind(win),
+      url: form.getAttribute("action").replace(/\/reply$/, "/research"),
+      // nothing of the person's would be lost by a reload: an empty field, no request, no recording, no talk
+      idle: () =>
+        !field.value.trim() && !(send && send.disabled) && !(recorder && recorder.busy()) && !(talk && talk.state() !== "off"),
+      reload: () => win.location.reload(),
+      hide: () => {
+        researching.hidden = true;
+      },
+      setInterval: win.setInterval.bind(win),
+      clearInterval: win.clearInterval.bind(win),
+    });
+  }
 }
 
 // The paperclip: choose a file → it goes to the topic as the person's turn; over Cloud Run's limit it is not sent.
@@ -983,7 +999,43 @@ function createTalk({ media, AudioContext, Recorder, fetch, controller, ui, voic
   };
 }
 
-const ThinkHow = { createSseParser, createController, createRecorder, createSilenceDetector, splitSentences, createTalk, voiceText, stableText, createEarcons };
+// The watch of a running deep research (deep-research-agent Seam 6): asks `/research` and reloads the page when
+// a report was delivered and the person is not in the middle of something.
+// Asks at once, then every 20 s, never a second request while one is on the way; stops when nothing runs.
+function createResearchWatch({ fetch, url, idle, reload, hide, setInterval, clearInterval }) {
+  let busy = false;
+  let timer = null;
+  function stop() {
+    if (timer !== null) clearInterval(timer);
+    timer = null;
+  }
+  async function ask() {
+    if (busy) return;
+    busy = true;
+    let answer;
+    try {
+      const response = await fetch(url, { headers: { Accept: "application/json" } });
+      if (!response.ok) return;
+      answer = await response.json();
+    } catch (e) {
+      return; // the next tick asks again
+    } finally {
+      busy = false;
+    }
+    const delivered = answer.delivered > 0;
+    const quiet = idle();
+    if (delivered && quiet) reload();
+    if (!answer.running) {
+      if (!delivered || quiet) hide();
+      stop();
+    }
+  }
+  timer = setInterval(ask, 20000);
+  ask();
+  return { stop };
+}
+
+const ThinkHow = { createResearchWatch, createSseParser, createController, createRecorder, createSilenceDetector, splitSentences, createTalk, voiceText, stableText, createEarcons };
 if (typeof module !== "undefined") {
   module.exports = ThinkHow;
 } else {

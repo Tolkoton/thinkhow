@@ -90,5 +90,8 @@
   "step_no_answer": "be atsakymo",
   "clearer_yes": "tapo aiškiau",
   "clearer_partly": "šiek tiek aiškiau",
-  "clearer_no": "netapo aiškiau"
+  "clearer_no": "netapo aiškiau",
+  "deep_running": "Tyrimas vyksta — galite toliau rašyti arba išeiti; ataskaita pasirodys čia, kai tik bus paruošta.",
+  "deep_broken": "Išsamaus tyrimo nepavyko užbaigti. Galite jo paprašyti dar kartą.",
+  "deep_expired": "Tyrimo rezultatas nebepasiekiamas: Google jį saugo 7 dienas, o tema per tą laiką nebuvo atidaryta. Galite jo paprašyti dar kartą."
 }

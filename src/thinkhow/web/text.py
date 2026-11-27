@@ -3,11 +3,9 @@
 The links are found in the raw text, so nothing the model or the person wrote can become a tag (I3).
 """
 
-import re
-
 from markupsafe import Markup, escape
 
-LINK = re.compile(r"\[([^\[\]]+)\]\((https?://[^\s()\"<>]+)\)")
+from thinkhow.facilitation.types import LINK
 
 
 def turn_html(text: str) -> Markup:

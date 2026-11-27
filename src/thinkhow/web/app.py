@@ -12,10 +12,11 @@ from pathlib import Path
 from fastapi import FastAPI
 
 from thinkhow import knowledge
-from thinkhow.facilitation import recognize_step, respond
+from thinkhow.facilitation import deep, recognize_step, respond
 from thinkhow.platform.config import load_settings, refuse_web_without_iap_audience
 from thinkhow.platform.identity import make_identity
 from thinkhow.platform.llm import make_llm
+from thinkhow.platform.research import make_researcher
 from thinkhow.platform.speech import make_speech
 from thinkhow.platform.storage import Storage, make_storage
 from thinkhow.platform.tts import make_tts
@@ -26,14 +27,18 @@ CARDS_DIR = Path(__file__).resolve().parents[3] / "cards"
 
 
 def build_deps(environ: Mapping[str, str], cards_dir: Path) -> Deps:
-    """Flow: settings → storage → (local: seed) → Knowledge → model → facilitate → identity, speech (Q2)."""
+    """Flow: settings → storage → (local: seed) → Knowledge → model, the research agent → facilitate →
+    identity, speech (Q2); without the agent's key no deep research (deep-research-agent Q10)."""
     settings = load_settings(environ)
     storage = make_storage(settings)
     if settings.local:
         knowledge.seed(storage, cards_dir)
     current = knowledge.current(storage)
     llm = make_llm(settings, local_script, search=True, found_script=local_found, search_script=local_search)
-    facilitate = functools.partial(respond, knowledge=LiveKnowledge(storage, current), llm=llm)
+    researcher = make_researcher(settings)
+    live = LiveKnowledge(storage, current)
+    facilitate = functools.partial(respond, knowledge=live, llm=llm, researcher=researcher)
+    collect = None if researcher is None else functools.partial(deep.collect, researcher)
 
     identity, speech = make_identity(settings), make_speech(settings)
     return Deps(
@@ -46,6 +51,7 @@ def build_deps(environ: Mapping[str, str], cards_dir: Path) -> Deps:
         make_tts(settings),
         current.cards,
         lambda step, question, text: recognize_step(step, question, text, llm),
+        collect,
     )
 
 

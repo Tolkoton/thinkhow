@@ -90,5 +90,8 @@
   "step_no_answer": "nincs válasz",
   "clearer_yes": "világosabb lett",
   "clearer_partly": "kicsit világosabb",
-  "clearer_no": "nem lett világosabb"
+  "clearer_no": "nem lett világosabb",
+  "deep_running": "A kutatás folyamatban van — nyugodtan írjon tovább, vagy távozhat is; a jelentés itt jelenik meg, amint elkészül.",
+  "deep_broken": "A mélykutatást nem sikerült befejezni. Újra kérheti.",
+  "deep_expired": "A kutatás eredménye már nem érhető el: a Google 7 napig őrzi meg, és a témát ez idő alatt nem nyitották meg. Újra kérheti."
 }

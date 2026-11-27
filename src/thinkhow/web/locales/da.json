@@ -90,5 +90,8 @@
   "step_no_answer": "intet svar",
   "clearer_yes": "det blev klarere",
   "clearer_partly": "lidt klarere",
-  "clearer_no": "ikke klarere"
+  "clearer_no": "ikke klarere",
+  "deep_running": "Undersøgelsen er i gang — du kan skrive videre eller gå; rapporten dukker op her, så snart den er klar.",
+  "deep_broken": "Den grundige undersøgelse kunne ikke gøres færdig. Du kan bede om den igen.",
+  "deep_expired": "Resultatet af undersøgelsen er ikke længere tilgængeligt: Google gemmer det i 7 dage, og emnet blev ikke åbnet i den tid. Du kan bede om den igen."
 }

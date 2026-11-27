@@ -90,5 +90,8 @@
   "step_no_answer": "yanıt yok",
   "clearer_yes": "daha açık hâle geldi",
   "clearer_partly": "biraz daha açık",
-  "clearer_no": "daha açık olmadı"
+  "clearer_no": "daha açık olmadı",
+  "deep_running": "Araştırma sürüyor — yazmaya devam edebilir ya da ayrılabilirsiniz; rapor hazır olur olmaz burada görünecek.",
+  "deep_broken": "Derin araştırma tamamlanamadı. Yeniden isteyebilirsiniz.",
+  "deep_expired": "Araştırmanın sonucuna artık ulaşılamıyor: Google onu 7 gün saklıyor ve konu bu süre içinde açılmadı. Yeniden isteyebilirsiniz."
 }

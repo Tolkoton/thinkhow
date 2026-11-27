@@ -90,5 +90,8 @@
   "step_no_answer": "ebda tweġiba",
   "clearer_yes": "sar iktar ċar",
   "clearer_partly": "ftit iktar ċar",
-  "clearer_no": "ma sarx iktar ċar"
+  "clearer_no": "ma sarx iktar ċar",
+  "deep_running": "Ir-riċerka għaddejja — tista’ tkompli tikteb jew titlaq; ir-rapport jidher hawn hekk malli jkun lest.",
+  "deep_broken": "Ir-riċerka fil-fond ma setgħetx titlesta. Tista’ titlobha mill-ġdid.",
+  "deep_expired": "Ir-riżultat tar-riċerka m’għadux disponibbli: Google iżommu għal 7 ijiem, u s-suġġett ma nfetaħx f’dak iż-żmien. Tista’ titlobha mill-ġdid."
 }

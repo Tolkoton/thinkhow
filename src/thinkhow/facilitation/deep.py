@@ -1,29 +1,33 @@
-"""The deep cycle (S3), confirmed first (deep-research-confirm-first): the reply that decides on it only
-shows the plan and asks; the person's next turn agrees (the shown sub-questions searched in parallel → one
-report with sources), changes it (a new plan) or declines. Stores nothing: workspace keeps what waits.
+"""Deep research by the Gemini Deep Research agent (deep-research-agent, ADR-0007), confirmed first: the
+reply that decides on it shows the agent's plan and asks; the person's next turn agrees (the agent starts in
+Google and the conversation goes on), changes it (the agent refines its plan) or declines. The report comes
+later, through `collect`. Stores nothing: workspace keeps what waits and what runs.
 """
 
 import contextvars
+import functools
 import re
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel, ValidationError
 
 from thinkhow.facilitation.language import language_rule, listening_rule
-from thinkhow.facilitation.settle import FIRST_REPLY_LINE, frame, sources_line
+from thinkhow.facilitation.settle import FIRST_REPLY_LINE, frame
 from thinkhow.facilitation.types import (
+    LINK,
+    DeepBroken,
     DeepConsent,
-    DeepPlan,
+    DeepIntro,
     DeepProposed,
-    DeepReport,
+    DeepReady,
+    DeepRunning,
+    DeepStarted,
     FacilitationContext,
     FacilitationError,
     FacilitatorUpdate,
-    MapUpdate,
     PendingDeep,
     ReplyDelta,
     ResearchEvent,
@@ -31,27 +35,15 @@ from thinkhow.facilitation.types import (
     clean_question,
 )
 from thinkhow.platform import llm as model
+from thinkhow.platform.log import log_event
+from thinkhow.platform.research import Broken, Researcher, ResearchUnavailable, Running
 
 QUESTION_HEAD = "\n\n[Питання дослідження]\n"
 CHANGE_LINE = (
-    "[Стан] Людина змінює попередній план: склади новий з її правкою і заповни question — питання "
-    "дослідження заново, з її правкою."
+    "[Стан] Людина змінює попередній план: заповни question — питання дослідження заново, з її правкою."
 )
 SECTION = re.compile(r"^## (.+)$", re.M)
-
-
-@dataclass(frozen=True)
-class DeepDone:
-    text: str
-    map_updates: tuple[MapUpdate, ...]
-    event: ResearchEvent
-
-
-@dataclass(frozen=True)
-class _Searched:
-    question: str
-    text: str
-    found: model.Found | None
+ROLE = {"user": "Людина", "model": "Фасилітатор"}
 
 
 def _rules() -> dict[str, str]:
@@ -68,48 +60,52 @@ def propose(
     question: str,
     ctx: FacilitationContext,
     llm: model.Llm,
+    researcher: Researcher,
     rev: model.KnowledgeRev,
     first: bool,
     changed: bool = False,
+    previous: PendingDeep | None = None,
 ) -> PendingDeep:
-    """Flow: one plan call (the first-reply line in its frame when `first`, the change line when `changed`) →
-    the proposal; on a change its question is the plan's rewritten one, if any. No search."""
+    """Flow: at once, each in the caller's context — our «Вступ» call (the first-reply line in its frame when
+    `first`, the change line when `changed`) and the agent's plan (on a change the person's turn refines the
+    shown plan, Q5) → the proposal; on a change its question is the one «Вступ» rewrote, if any.
+    `ResearchUnavailable` of the plan goes to the caller."""
     state = f"{FIRST_REPLY_LINE}\n\n" if first else f"{CHANGE_LINE}\n\n" if changed else ""
-    contents = _plan_contents(ctx, question, state)
-    plan = _twice(lambda: llm.generate_json(_system("План", ctx), contents, DeepPlan, rev))
-    asked = (clean_question(plan.question) if changed else None) or question
-    return PendingDeep(question=asked, intro=plan.intro, questions=list(plan.questions))
+    contents, system = _plan_contents(ctx, question, state), _system("Вступ", ctx)
+    if changed and previous is not None:
+        planning = functools.partial(researcher.plan, ctx.text, previous.plan_id)
+    else:
+        planning = functools.partial(researcher.plan, brief(ctx, question), None)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        intro_call = functools.partial(_twice, lambda: llm.generate_json(system, contents, DeepIntro, rev))
+        intro_at = pool.submit(contextvars.copy_context().run, intro_call)
+        plan_at = pool.submit(contextvars.copy_context().run, planning)
+        intro, planned = intro_at.result(), plan_at.result()
+    asked = (clean_question(intro.question) if changed else None) or question
+    return PendingDeep(
+        question=asked,
+        intro=intro.intro,
+        plan=planned.text,
+        plan_id=planned.id,
+        deepest=intro.deepest,
+        started=intro.started,
+        failed=intro.failed,
+    )
+
+
+def brief(ctx: FacilitationContext, question: str) -> str:
+    """What the agent reads: the conversation as the model sees it (documents' text too), the person's turn,
+    the research question and a language line in English (the agent reads it for any language, PR1)."""
+    lines = [f"{ROLE[t.role]}: {t.text}" for t in ctx.history]
+    lines.append(f"{ROLE['user']}: {ctx.text}")
+    language = ctx.language or "the language of the conversation"
+    tail = f"Write the research plan and the report in {language}."
+    return "\n".join(lines) + QUESTION_HEAD + question + "\n\n" + tail
 
 
 def proposal_text(pending: PendingDeep) -> str:
-    """What the person sees: the sentence to them, the research question, a line per search."""
-    return f"{pending.intro}\n\n{pending.question}\n{_steps(pending)}"
-
-
-def run_deep(
-    pending: PendingDeep,
-    ctx: FacilitationContext,
-    llm: model.Llm,
-    rev: model.KnowledgeRev,
-    taken: frozenset[str] = frozenset(),
-) -> Iterator[ReplyDelta | DeepDone]:
-    """Flow: the steps shown → the shown sub-questions searched in parallel → the report → the sources line
-    → DeepDone. No plan: the searches are exactly the ones the person agreed to."""
-    steps = _steps(pending)
-    yield ReplyDelta(steps)
-    found = _search_all(pending.questions, ctx, llm, rev)
-    findings = [model.Turn("user", _findings(pending.question, found))]
-    report = _twice(lambda: llm.generate_json(_system("Звіт", ctx), findings, DeepReport, rev))
-    yield ReplyDelta("\n\n" + report.report)
-    sources = _united_sources(found)
-    line = sources_line(sources)
-    if line:
-        yield ReplyDelta(line)
-    event = ResearchEvent(
-        "deep", _united_queries(found), sources, _suggestions(found), pending.question, report.report
-    )
-    updates = _fact_items(report.facts, ctx, taken)
-    yield DeepDone(steps + "\n\n" + report.report + line, updates, event)
+    """What the person sees: the sentence to them, the research question, the agent's plan."""
+    return f"{pending.intro}\n\n{pending.question}\n{pending.plan}"
 
 
 def consent(
@@ -126,57 +122,113 @@ def with_deep(
     ctx: FacilitationContext,
     llm: model.Llm,
     rev: model.KnowledgeRev,
+    researcher: Researcher | None = None,
 ) -> Iterator[ReplyDelta | FacilitatorUpdate | ResearchEvent | DeepProposed]:
-    """Flow: pass the answer on; a deep question at its update (not after the person's «no») → the proposal
-    after the answer, its event, the update grown."""
+    """Flow: pass the answer on; a deep question at its update (not after the person's «no», not without the
+    agent — Q10) → the proposal after the answer, its event, the update grown; the agent unavailable → the
+    answer as it is (Q16)."""
     for item in items:
         if not isinstance(item, FacilitatorUpdate):
             yield item
             continue
-        question = None if ctx.deep_off else clean_question(deep_question())
-        if question is None:
+        question = None if ctx.deep_off or researcher is None else clean_question(deep_question())
+        pending = None
+        if question is not None and researcher is not None:
+            make = functools.partial(propose, question, ctx, llm, researcher, rev, first=False)
+            pending = _proposal(make, "with_deep")
+        if pending is None:
             yield item
             return
-        yield from _grown(item, propose(question, ctx, llm, rev, first=False))
+        yield from _grown(item, pending)
         return
 
 
 def deep_offer(
-    question: str, ctx: FacilitationContext, llm: model.Llm, rev: model.KnowledgeRev
+    question: str,
+    ctx: FacilitationContext,
+    llm: model.Llm,
+    rev: model.KnowledgeRev,
+    researcher: Researcher,
 ) -> Iterator[ReplyDelta | FacilitatorUpdate | DeepProposed]:
     """The router's «answer» with a deep question: the proposal is the whole answer, an update that leads no
-    card; on the topic's first reply the plan gets the first-reply line."""
+    card; on the topic's first reply «Вступ» gets the first-reply line. The agent unavailable → nothing (the
+    caller answers the fact, Q16)."""
     first = not any(t.role == "model" for t in ctx.history)
-    yield from _proposed(propose(question, ctx, llm, rev, first), None)
+    pending = _proposal(lambda: propose(question, ctx, llm, researcher, rev, first), "deep_offer")
+    if pending is not None:
+        yield from _proposed(pending, None)
 
 
 def deep_agreed(
-    pending: PendingDeep, ctx: FacilitationContext, llm: model.Llm, rev: model.KnowledgeRev
-) -> Iterator[ReplyDelta | FacilitatorUpdate | ResearchEvent]:
-    """«Yes» to the proposal: the research it showed, its event, an update that keeps the card's phase."""
-    done: DeepDone | None = None
-    for piece in run_deep(pending, ctx, llm, rev):
-        if isinstance(piece, DeepDone):
-            done = piece
-        else:
-            yield piece
-    if done is None:
+    pending: PendingDeep, ctx: FacilitationContext, researcher: Researcher
+) -> Iterator[ReplyDelta | FacilitatorUpdate | DeepStarted]:
+    """«Yes» to the proposal: the agreed plan started in Google, the line that says so, the start's event, an
+    update that keeps the card's phase. The agent unavailable → the proposal's `failed` sentence (Q16)."""
+    try:
+        research_id = researcher.start(
+            pending.plan_id, pending.plan, brief(ctx, pending.question), pending.deepest
+        )
+    except ResearchUnavailable as exc:
+        _unavailable("start", exc)
+        yield from _said(pending.failed, ctx)
         return
-    yield done.event
+    yield ReplyDelta(pending.started)
+    yield DeepStarted(research_id, pending.question, pending.deepest)
     yield FacilitatorUpdate(
-        reply=done.text,
-        current_phase_id=ctx.problem_map.phase_id,
-        phase_exit_met=False,
-        map_updates=list(done.map_updates),
+        reply=pending.started, current_phase_id=ctx.problem_map.phase_id, phase_exit_met=False, map_updates=[]
     )
 
 
 def deep_changed(
-    pending: PendingDeep, ctx: FacilitationContext, llm: model.Llm, rev: model.KnowledgeRev
+    pending: PendingDeep,
+    ctx: FacilitationContext,
+    llm: model.Llm,
+    researcher: Researcher,
+    rev: model.KnowledgeRev,
 ) -> Iterator[ReplyDelta | FacilitatorUpdate | DeepProposed]:
-    """A change to the proposal: a new plan (the change is the person's turn) with the question it rewrote."""
-    yield from _proposed(
-        propose(pending.question, ctx, llm, rev, first=False, changed=True), ctx.problem_map.phase_id
+    """A change to the proposal: the agent refines its plan by the person's turn, with the question «Вступ»
+    rewrote. The agent unavailable → nothing (the caller goes on talking, Q16)."""
+    changed = _proposal(
+        lambda: propose(
+            pending.question, ctx, llm, researcher, rev, first=False, changed=True, previous=pending
+        ),
+        "change",
+    )
+    if changed is not None:
+        yield from _proposed(changed, ctx.problem_map.phase_id)
+
+
+def collect(researcher: Researcher, research_id: str) -> DeepRunning | DeepReady | DeepBroken:
+    """The research's state for workspace: a ready report with its links as sources (each address once, the
+    first link's title, in order — the links the person sees). `ResearchUnavailable` goes to the caller."""
+    state = researcher.state(research_id)
+    if isinstance(state, Running):
+        return DeepRunning()
+    if isinstance(state, Broken):
+        return DeepBroken(state.reason)
+    unique: dict[str, Source] = {}
+    for title, url in LINK.findall(state.text):
+        unique.setdefault(url, Source(title, url))
+    return DeepReady(state.text, tuple(unique.values()))
+
+
+def _proposal(make: Callable[[], PendingDeep], stage: str) -> PendingDeep | None:
+    """The proposal, or none when the agent is unavailable (logged; the conversation goes on, Q16)."""
+    try:
+        return make()
+    except ResearchUnavailable as exc:
+        _unavailable(stage, exc)
+        return None
+
+
+def _unavailable(stage: str, exc: Exception) -> None:
+    log_event("deep_unavailable", severity="WARNING", stage=stage, error=type(exc).__name__)
+
+
+def _said(text: str, ctx: FacilitationContext) -> Iterator[ReplyDelta | FacilitatorUpdate]:
+    yield ReplyDelta(text)
+    yield FacilitatorUpdate(
+        reply=text, current_phase_id=ctx.problem_map.phase_id, phase_exit_met=False, map_updates=[]
     )
 
 
@@ -200,86 +252,15 @@ def _grown(
     yield update.model_copy(update={"reply": update.reply + text})
 
 
-def _steps(pending: PendingDeep) -> str:
-    return "\n".join(f"- {q}" for q in pending.questions)
-
-
 def _system(rule: str, ctx: FacilitationContext) -> str:
     return f"{RULES[rule]}\n\n# Мова відповіді\n{language_rule(ctx.language)}\n{listening_rule(ctx.spoken)}"
 
 
 def _plan_contents(ctx: FacilitationContext, question: str, state: str) -> list[model.Turn]:
+    """The frame of the «Вступ» call: the conversation, the state line, the research question last."""
     contents = frame(ctx, state)
     last = contents[-1]
     return [*contents[:-1], model.Turn("user", last.text + QUESTION_HEAD + question)]
-
-
-def _search_all(
-    questions: Sequence[str], ctx: FacilitationContext, llm: model.Llm, rev: model.KnowledgeRev
-) -> list[_Searched]:
-    """Every sub-question searched at once, each in the caller's context; the results in the plan's order."""
-    system = _system("Пошук", ctx)
-    with ThreadPoolExecutor(max_workers=len(questions)) as pool:
-        futures = [
-            pool.submit(contextvars.copy_context().run, _search_one, llm, system, q, rev) for q in questions
-        ]
-        results = [future.result() for future in futures]
-    worked = [r for r in results if r is not None]
-    if not worked:
-        raise model.LlmUnavailable("every search of the deep cycle failed")
-    return worked
-
-
-def _search_one(llm: model.Llm, system: str, question: str, rev: model.KnowledgeRev) -> _Searched | None:
-    """One sub-question searched; a search the model did not answer is left out (Q6)."""
-    try:
-        text, found = llm.search_text(system, question, rev)
-    except model.LlmUnavailable:
-        return None
-    return _Searched(question, text, found)
-
-
-def _findings(question: str, found: Sequence[_Searched]) -> str:
-    parts = [f"## {s.question}\n{s.text}" for s in found]
-    return f"[Питання людини]\n{question}\n\n[Знахідки]\n" + "\n\n".join(parts)
-
-
-def _united_sources(found: Sequence[_Searched]) -> tuple[Source, ...]:
-    unique: dict[str, Source] = {}
-    for searched in found:
-        for source in searched.found.sources if searched.found else ():
-            unique.setdefault(source.url, Source(source.title, source.url))
-    return tuple(unique.values())
-
-
-def _united_queries(found: Sequence[_Searched]) -> tuple[str, ...]:
-    unique: dict[str, None] = {}
-    for searched in found:
-        for query in searched.found.queries if searched.found else ():
-            unique.setdefault(query, None)
-    return tuple(unique)
-
-
-def _suggestions(found: Sequence[_Searched]) -> str | None:
-    html = [s.found.suggestions_html for s in found if s.found and s.found.suggestions_html]
-    return html[-1] if html else None
-
-
-def _fact_items(
-    facts: Sequence[str], ctx: FacilitationContext, taken: frozenset[str]
-) -> tuple[MapUpdate, ...]:
-    """Each fact of the report its own item, with an id that is in neither the map nor the answer's (I4)."""
-    used = {item.id for item in ctx.problem_map.items} | set(taken)
-    items: list[MapUpdate] = []
-    k = 0
-    for fact in facts:
-        k += 1
-        while f"d{ctx.turn_no}-{k}" in used:
-            k += 1
-        fid = f"d{ctx.turn_no}-{k}"
-        used.add(fid)
-        items.append(MapUpdate(op="add", id=fid, type="fact", text=fact, turn=f"t{ctx.turn_no}"))
-    return tuple(items)
 
 
 def _twice[M: BaseModel](call: Callable[[], M]) -> M:
@@ -289,5 +270,5 @@ def _twice[M: BaseModel](call: Callable[[], M]) -> M:
             return call()
         except ValidationError as exc:
             if attempt == 2:
-                raise FacilitationError("the deep cycle's answer stayed invalid after one retry") from exc
+                raise FacilitationError("the deep research's answer stayed invalid after one retry") from exc
     raise AssertionError("unreachable")

@@ -191,7 +191,8 @@ def test_s2_current_knowledge_reaches_facilitation_as_the_card_prompt(tmp_path: 
 def test_s3_web_binds_respond_into_a_facilitate(tmp_path: Path) -> None:
     deps = build_deps(local_environ(tmp_path), CARDS)
     assert isinstance(deps.facilitate, functools.partial) and deps.facilitate.func is respond
-    assert set(deps.facilitate.keywords) == {"knowledge", "llm"}
+    # deep-research-agent: `facilitate` з `researcher=researcher` — the binding grows by `researcher`.
+    assert set(deps.facilitate.keywords) == {"knowledge", "llm", "researcher"}
     ctx = FacilitationContext("pre-mortem", [], ProblemMap(), 1, "Хочу відкрити кав'ярню.")
     out = list(deps.facilitate(ctx))
     deltas = [e for e in out[:-1]]

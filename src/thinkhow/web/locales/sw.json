@@ -90,5 +90,8 @@
   "step_no_answer": "hakuna jibu",
   "clearer_yes": "imekuwa wazi zaidi",
   "clearer_partly": "wazi kidogo zaidi",
-  "clearer_no": "haijawa wazi zaidi"
+  "clearer_no": "haijawa wazi zaidi",
+  "deep_running": "Utafiti unaendelea — unaweza kuendelea kuandika au kuondoka; ripoti itaonekana hapa mara tu itakapokuwa tayari.",
+  "deep_broken": "Utafiti wa kina haukuweza kukamilika. Unaweza kuuomba tena.",
+  "deep_expired": "Matokeo ya utafiti hayapatikani tena: Google huyahifadhi kwa siku 7, na mada haikufunguliwa katika muda huo. Unaweza kuuomba tena."
 }

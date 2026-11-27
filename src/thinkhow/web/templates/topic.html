@@ -33,7 +33,8 @@
 {% if view.step_question %}<section class="turn model step-question"><p>{{ view.step_question }}</p></section>
 {% endif %}<div id="live"></div>
 <p id="error" class="error"></p>
-{% if own %}
+{% if view.researching %}<p id="researching" class="researching" role="status">{{ ui.deep_running }}</p>
+{% endif %}{% if own %}
 <form id="reply-form" class="reply" method="post" action="/topics/{{ view.ref.uid }}/{{ view.ref.topic_id }}/reply"
       data-key="draft:{{ view.ref.uid }}/{{ view.ref.topic_id }}" data-voice="{{ 'yes' if voice else 'no' }}">
   <textarea name="text"></textarea>

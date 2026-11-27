@@ -1,84 +1,110 @@
-"""Contract tests of deep-change-question: `propose`, `deep_changed`, `deep_offer`, `with_deep` of
-`facilitation/deep.py` — the refined research question on a change, the fallback, the first proposal
-untouched (hardest seams 2 and 3) (slice tester; from the contract «Seam», not the code; values by hand)."""
+"""Contract tests of deep-change-question, rewritten to the deep-research-agent contract (supersede):
+`propose` and `deep_changed` of `facilitation/deep.py` — the rewritten research question of a change, the
+fallback, the first proposal untouched (slice tester; from the contract «Seam», not the code; by hand)."""
 
+from pathlib import Path
 from typing import Any
 
-from dcq_fakes import CHANGE, DQ, DQ2, PROPOSAL_2_DQ2, dc, plan_with
+from dcq_fakes import (
+    CHANGE,
+    DQ,
+    DQ2,
+    PLAN_1,
+    PLAN_2,
+    PROPOSAL_1_DQ,
+    PROPOSAL_2_DQ,
+    PROPOSAL_2_DQ2,
+    dra,
+    intro_with,
+    pending_of,
+)
 
 from thinkhow.facilitation import deep
-from thinkhow.facilitation.types import FacilitatorUpdate, ReplyDelta
+from thinkhow.facilitation.types import DeepProposed, ReplyDelta
+from thinkhow.platform.research import Planned
+from thinkhow.workspace import Answered
+
+NOW = dra.T0 + dra.MINUTE
 
 
-def proposed(items: list[Any]) -> list[Any]:
-    return [i for i in items if type(i).__name__ == "DeepProposed"]
+def proposed(items: list[Any]) -> Any:
+    found = [i.pending for i in items if isinstance(i, DeepProposed)]
+    assert len(found) == 1, items
+    return found[0]
 
 
 def shown(items: list[Any]) -> str:
     return "".join(i.text for i in items if isinstance(i, ReplyDelta))
 
 
-def fields(p: Any) -> tuple[str, str, list[str]]:
-    return p.question, p.intro, list(p.questions)
+def changed_with(raw: str, previous: str = DQ) -> tuple[list[Any], Any, Any]:
+    llm = dra.DraLlm(intros=[raw])
+    researcher = dra.FakeResearcher(plans=[Planned("v1_plan_B", PLAN_2)])
+    before = pending_of(previous)
+    ctx = dra.context(text=CHANGE, pending_deep=before)
+    items = list(deep.deep_changed(before, ctx, llm, researcher, dra.REV))
+    return items, llm, researcher
 
 
-def changed_with(raw: str, previous: str = DQ) -> tuple[list[Any], Any]:
-    llm = dc.DcLlm(plans=[raw])
-    items = list(
-        deep.deep_changed(dc.pending(previous, dc.INTRO_1, dc.PLAN_1), dc.context(text=CHANGE), llm, dc.REV)
-    )
-    return items, llm
-
-
-def card_items() -> list[Any]:
-    return [
-        ReplyDelta(text=dc.CARD_REPLY),
-        FacilitatorUpdate(
-            reply=dc.CARD_REPLY, current_phase_id="a_one", phase_exit_met=False, map_updates=[]
-        ),
-    ]
-
-
-def test_deep_changed_proposes_the_plans_refined_question_and_shows_it_with_one_plan_call() -> None:
-    items, llm = changed_with(plan_with(dc.INTRO_2, dc.PLAN_2, DQ2))
-    (event,) = proposed(items)
-    assert fields(event.pending) == (DQ2, dc.INTRO_2, [dc.QD, dc.QE])
+def test_deep_changed_proposes_the_intros_rewritten_question_and_shows_it() -> None:
+    items, llm, researcher = changed_with(intro_with(DQ2))
+    got = proposed(items)
+    assert (got.question, got.plan, got.plan_id) == (DQ2, PLAN_2, "v1_plan_B")
     assert shown(items) == PROPOSAL_2_DQ2
-    assert [c.kind for c in llm.calls] == ["plan"]
+    assert len(llm.of("intro")) == 1
+    assert researcher.of("plan") == [(CHANGE, "v1_plan_A")]
 
 
-def test_seam2_on_a_change_a_missing_null_empty_or_blank_plan_question_keeps_the_previous_one() -> None:
-    items, _ = changed_with(plan_with(dc.INTRO_2, dc.PLAN_2, "  " + DQ2 + "  "))
-    assert fields(proposed(items)[0].pending) == (DQ2, dc.INTRO_2, [dc.QD, dc.QE])
-    for raw in (
-        plan_with(dc.INTRO_2, dc.PLAN_2),
-        plan_with(dc.INTRO_2, dc.PLAN_2, None),
-        plan_with(dc.INTRO_2, dc.PLAN_2, ""),
-        plan_with(dc.INTRO_2, dc.PLAN_2, "   "),
-    ):
-        items, llm = changed_with(raw)
-        assert fields(proposed(items)[0].pending) == (DQ, dc.INTRO_2, [dc.QD, dc.QE]), raw
-        assert shown(items) == dc.PROPOSAL_2, raw
-        assert [c.kind for c in llm.calls] == ["plan"], raw
+def test_on_a_change_a_missing_null_empty_or_blank_intro_question_keeps_the_previous_one() -> None:
+    items, _, _ = changed_with(intro_with("  " + DQ2 + "  "))
+    assert proposed(items).question == DQ2
+    assert shown(items) == PROPOSAL_2_DQ2
+    for raw in (intro_with(), intro_with(None), intro_with(""), intro_with("   ")):
+        items, llm, _ = changed_with(raw)
+        got = proposed(items)
+        assert (got.question, got.plan, got.plan_id) == (DQ, PLAN_2, "v1_plan_B"), raw
+        assert shown(items) == PROPOSAL_2_DQ, raw
+        assert len(llm.of("intro")) == 1, raw
 
 
-def test_propose_takes_the_plans_question_only_when_changed() -> None:
-    propose = dc.api(deep, "propose")
-    plain = dc.DcLlm(plans=[plan_with(dc.INTRO_2, dc.PLAN_2, DQ2)])
-    got = propose(DQ, dc.context(), plain, dc.REV, False)
-    assert fields(got) == (DQ, dc.INTRO_2, [dc.QD, dc.QE])
-    on_change = dc.DcLlm(plans=[plan_with(dc.INTRO_2, dc.PLAN_2, DQ2)])
-    got = propose(DQ, dc.context(text=CHANGE), on_change, dc.REV, False, changed=True)
-    assert fields(got) == (DQ2, dc.INTRO_2, [dc.QD, dc.QE])
-    assert len(on_change.of("plan")) == 1 and len(plain.of("plan")) == 1
+def test_propose_takes_the_intros_question_only_when_changed() -> None:
+    before = pending_of(DQ)
+    plain_llm = dra.DraLlm(intros=[intro_with(DQ2)])
+    plain_researcher = dra.FakeResearcher(plans=[Planned("v1_plan_A", PLAN_1)])
+    got = deep.propose(DQ, dra.context(), plain_llm, plain_researcher, dra.REV, False)
+    assert (got.question, got.plan) == (DQ, PLAN_1)
+    on_change = dra.DraLlm(intros=[intro_with(DQ2)])
+    researcher = dra.FakeResearcher(plans=[Planned("v1_plan_B", PLAN_2)])
+    ctx = dra.context(text=CHANGE, pending_deep=before)
+    got = deep.propose(DQ, ctx, on_change, researcher, dra.REV, False, changed=True, previous=before)
+    assert (got.question, got.plan) == (DQ2, PLAN_2)
 
 
-def test_seam3_the_first_proposal_keeps_the_routers_or_facilitators_question_whatever_the_plan_says() -> None:
-    offer = dc.DcLlm(plans=[plan_with(dc.INTRO_1, dc.PLAN_1, DQ2)])
-    items: list[Any] = list(deep.deep_offer(DQ, dc.context(), offer, dc.REV))
-    assert fields(proposed(items)[0].pending) == (DQ, dc.INTRO_1, [dc.QA, dc.QB, dc.QC])
-    assert shown(items) == dc.PROPOSAL_1
-    card = dc.DcLlm(plans=[plan_with(dc.INTRO_1, dc.PLAN_1, DQ2)])
-    items = list(deep.with_deep(iter(card_items()), lambda: DQ, dc.context(), card, dc.REV))
-    assert fields(proposed(items)[0].pending) == (DQ, dc.INTRO_1, [dc.QA, dc.QB, dc.QC])
-    assert shown(items).endswith(dc.PROPOSAL_1)
+def test_the_first_proposal_keeps_the_routers_or_facilitators_question_whatever_the_intro_says(
+    tmp_path: Path,
+) -> None:
+    # the router asked for deep research (deep_offer)
+    store = dra.new_store(tmp_path / "router")
+    ref = dra.seed(store)
+    llm = dra.DraLlm(router=[dra.router_deep(DQ)], intros=[intro_with(DQ2)])
+    researcher = dra.FakeResearcher(plans=[Planned("v1_plan_A", PLAN_1)])
+    got, text = dra.say(store, dra.fac(llm, researcher), ref, "Досліди глибоко, як купують консалтинг.", NOW)
+    assert got[-1] == Answered(4), got[-1]
+    assert dra.read_doc(store, ref, "deep_pending.json")["pending"]["question"] == DQ
+    assert text.endswith(PROPOSAL_1_DQ)
+    assert DQ2 not in text
+
+    # the card asked for deep research (with_deep)
+    store = dra.new_store(tmp_path / "card")
+    ref = dra.seed(store)
+    dra.rq.put_routing(store, ref, [dra.rq.d_choose(1, "alpha")])
+    card_reply = "Звучить як питання ринку. Що для вас тут найважливіше?"
+    llm = dra.DraLlm(
+        streams=[dra.Stream([card_reply], dra.card_raw(card_reply, "a_one", DQ))], intros=[intro_with(DQ2)]
+    )
+    researcher = dra.FakeResearcher(plans=[Planned("v1_plan_A", PLAN_1)])
+    got, text = dra.say(store, dra.fac(llm, researcher), ref, "Досліди ринок глибоко.", NOW)
+    assert got[-1] == Answered(4), got[-1]
+    assert dra.read_doc(store, ref, "deep_pending.json")["pending"]["question"] == DQ
+    assert text.endswith(PROPOSAL_1_DQ)
+    assert DQ2 not in text

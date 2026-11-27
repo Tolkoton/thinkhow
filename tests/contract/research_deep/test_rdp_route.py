@@ -4,7 +4,8 @@ and `research.md`, the section of `deep_field.md` only under the router (slice t
 
 Superseded by deep-research-confirm-first in part: the texts of `research.md` and `deep_field.md` are its
 texts (in `rdp_fakes`), and a trimmed `deep_question` now reaches a proposal (`DeepProposed`), not the
-cycle."""
+cycle. Superseded by deep-research-agent in part: the trimmed question reaches the agent's plan through
+`brief` (`researcher.plan(brief(ctx, question), None)`), not a plan call of the model."""
 
 from typing import Any
 
@@ -18,6 +19,7 @@ from rdp_fakes import (
     RESEARCH_SENTENCE,
     ROUTER_DEEP_SENTENCE,
     Stream,
+    agent,
     card_answer,
     fa,
     flat,
@@ -63,20 +65,26 @@ def test_deep_question_is_trimmed_and_a_blank_one_is_none_on_the_router_and_the_
         got = RouterAnswer.model_validate_json(with_deep_question(fa.answer_raw(), blank))
         assert got.deep_question is None, repr(blank)
 
-    # the router path: the proposal gets the trimmed question
+    # the router path: the agent plans the trimmed question, and the proposal carries it
+    researcher = agent()
     llm = full_deep(router=[with_deep_question(fa.answer_raw(), padded)])
-    items: list[Any] = list(converse(fa.context((), turn_no=1, history=[]), fa.knowledge(), llm, fa.no_lead))
-    (plan,) = llm.of("plan")
-    assert plan.contents[-1].text.endswith(QUESTION_HEAD + DQ)
+    items: list[Any] = list(
+        converse(fa.context((), turn_no=1, history=[]), fa.knowledge(), llm, fa.no_lead, researcher)
+    )
+    ((brief, previous),) = researcher.of("plan")
+    assert previous is None
+    assert padded not in brief and brief.rfind(DQ) > brief.index(QUESTION_HEAD)
     (ev,) = [i for i in items if isinstance(i, DeepProposed)]
     assert ev.pending.question == DQ
 
     # the facilitator under the router: the same
+    researcher = agent()
     raw = card_answer("Це варто дослідити.", "a_one", deep_question=padded)
     llm = full_deep(streams=[Stream(["Це варто дослідити."], raw, None)])
-    items = list(respond(rq.context(), rq.knowledge(), llm))
-    (plan,) = llm.of("plan")
-    assert plan.contents[-1].text.endswith(QUESTION_HEAD + DQ)
+    items = list(respond(rq.context(), rq.knowledge(), llm, researcher))
+    ((brief, previous),) = researcher.of("plan")
+    assert previous is None
+    assert padded not in brief and brief.rfind(DQ) > brief.index(QUESTION_HEAD)
     (ev,) = [i for i in items if isinstance(i, DeepProposed)]
     assert ev.pending.question == DQ
 

@@ -9,6 +9,10 @@ by hand from the artifact and the sealed scenarios of the slices.
 Superseded in part by deep-research-confirm-first (task 747): the reply that decides on deep research shows a
 proposal (no search, nothing in `research.json`); the cycle, its sources line and its `deep` entry come on the
 person's next turn when it agrees («yes»).
+
+Superseded in part by deep-research-agent: «yes» starts the agent's research and answers with the started line
+(`deep_agreed` → `researcher.start(…)` → `ReplyDelta(started)`); the report and its `deep` entry come later
+through `deliver_research`, as the next model turn.
 """
 
 from __future__ import annotations
@@ -23,12 +27,15 @@ import pytest
 from pydantic import BaseModel
 from ric_fakes import (
     ALICE,
+    LATER,
     T0,
     TwoArgLlm,
+    deliver,
     fa,
     facilitate,
     last_model_text,
     rdp,
+    ready_agent,
     rq,
     say,
     sw,
@@ -45,7 +52,7 @@ from thinkhow.facilitation.types import (
 )
 from thinkhow.platform import llm as pl
 from thinkhow.platform.storage import LocalStorage
-from thinkhow.workspace import Answered, open_topic
+from thinkhow.workspace import Answered, Delivery, open_topic
 from thinkhow.workspace.conversation import normalize
 
 # --- the scenario, by hand ---------------------------------------------------------------------------------
@@ -103,10 +110,9 @@ FA_FACT = {
 }
 FA_FACT_ITEM = {k: v for k, v in FA_FACT.items() if k != "op"}
 
-SOURCES_ABC = [
+REPORT_SOURCES = [
     {"title": "Mittelstand Studie", "url": "https://a.example/mittelstand"},
     {"title": "Beratermarkt", "url": "https://b.example/markt"},
-    {"title": "IHK Leipzig", "url": "https://c.example/ihk"},
 ]
 
 
@@ -114,9 +120,9 @@ def deep_entry(turn: int) -> dict[str, Any]:
     return {
         "turn": turn,
         "depth": "deep",
-        "queries": list(rdp.QUERIES_ABC),
-        "sources": SOURCES_ABC,
-        "suggestions_html": "<div>підказки Б</div>",
+        "queries": [],
+        "sources": REPORT_SOURCES,
+        "suggestions_html": None,
         "question": rdp.DQ,
         "report": rdp.REPORT,
     }
@@ -270,6 +276,9 @@ def test_research_event_comes_before_the_update_on_the_card_path_and_on_the_answ
 # deep-research-confirm-first: «`with_deep(items, deep_question, ctx, llm, rev)` — та сама сигнатура; при
 # `deep_question` і не `ctx.deep_off` — пропозиція замість циклу»; «`yes` → `deep_agreed`» — the deep entry
 # carries the turn of the reply after «yes»
+# deep-research-agent: «`deliver_research(...)` … `DeepReady` → репліка `model` з номером `last_no()+1` …
+# запис у `research.json` (`turn` цієї репліки, `depth="deep"`, `queries=[]`, `sources`,
+# `suggestions_html=None`, `question`, `report=text`)» — the deep entry: the turn of the delivered report
 def test_one_topic_quick_then_no_search_then_deep_entries_keep_the_model_turns_and_the_file_is_left_alone(
     tmp_path: Path,
 ) -> None:
@@ -284,11 +293,11 @@ def test_one_topic_quick_then_no_search_then_deep_entries_keep_the_model_turns_a
                 ["Це варто дослідити глибше."], card_raw("Це варто дослідити глибше.", deep_question=rdp.DQ)
             ),
         ],
-        plans=[rdp.plan_raw()],
-        reports=[rdp.report_raw()],
+        intros=[rdp.intro_raw()],
         consents=[rdp.consent_raw("yes")],
     )
-    fac = facilitate(llm)
+    agent = ready_agent()
+    fac = facilitate(llm, researcher=agent)
     got, _ = say(store, fac, ref, ASK_RENT)
     assert isinstance(got[-1], Answered) and got[-1].turn_no == 2, got[-1]
     assert research(store, ref) == [RENT_ENTRY]
@@ -301,16 +310,22 @@ def test_one_topic_quick_then_no_search_then_deep_entries_keep_the_model_turns_a
     # the reply that decides: a proposal, no search, the file left alone
     got, shown = say(store, fac, ref, "Так, досліди глибоко, як купує Mittelstand.")
     assert isinstance(got[-1], Answered) and got[-1].turn_no == 6, got[-1]
-    assert shown.endswith(rdp.PROPOSAL_ABC)
+    assert shown.endswith(rdp.PROPOSAL)
     assert llm.of("search") == []
+    assert agent.of("start") == []
     assert raw_research(store, ref) == before
 
-    # «yes»: the cycle, and its entry with this reply's turn
+    # «yes»: the agent starts, the answer is the started line, the file still left alone
     got, shown = say(store, fac, ref, "Так, запускай.")
     assert isinstance(got[-1], Answered) and got[-1].turn_no == 8, got[-1]
-    assert research(store, ref) == [RENT_ENTRY, deep_entry(8)]
-    assert shown.endswith("\n\n" + rdp.REPORT + rdp.LINE_ABC)
-    assert len(llm.of("search")) == 3
+    assert shown == rdp.STARTED
+    assert raw_research(store, ref) == before
+
+    # the report: the next model turn, and its entry with that turn after the earlier ones
+    assert deliver(store, agent, ref) == Delivery(False, 1)
+    assert last_model_text(store, ref, LATER) == normalize(rdp.REPORT)
+    assert research(store, ref) == [RENT_ENTRY, deep_entry(9)]
+    assert llm.of("search") == []
 
 
 # «одна функція «джерела під відповіддю» … той самий текст іде в потік і в `reply`, тож показане наживо =
@@ -338,23 +353,31 @@ def test_the_sources_line_shown_live_is_the_one_recorded_on_the_card_answer_and_
     assert shown == fa.REPLY + fa.LINE
     assert last_model_text(store, ref) == normalize(shown)
 
-    # deep, on the router's «answer» with a deep question: the proposal (no sources), then the report
-    # after «yes»
-    # (deep-research-confirm-first: «`deep_offer` … шлях роутера»; «`yes` → `deep_agreed`»)
+    # deep, on the router's «answer» with a deep question: the proposal (no sources), the started line after
+    # «yes», then the report delivered as its own turn — its links are the ones in its text, and the same
+    # links are its sources in research.json
+    # (deep-research-agent: «`deep_agreed(pending, ctx, researcher)` → `researcher.start(…)` →
+    # `ReplyDelta(started)`»; «репліка `model` … текстом звіту»; «джерела `research.json` = посилання, які
+    # бачить людина»)
     store = LocalStorage(tmp_path / "deep")
     ref = rq.topic(store)
     llm = rdp.full_deep(
         router=[rdp.with_deep_question(fa.answer_raw(), rdp.DQ)], consents=[rdp.consent_raw("yes")]
     )
-    fac = facilitate(llm, fa.knowledge())
+    agent = ready_agent()
+    fac = facilitate(llm, fa.knowledge(), agent)
     _, shown = say(store, fac, ref, "Так, досліди глибоко.")
-    assert shown == rdp.PROPOSAL_ABC
+    assert shown == rdp.PROPOSAL
     assert "Джерела: " not in shown
     assert last_model_text(store, ref) == normalize(shown)
     _, shown = say(store, fac, ref, "Так, запускай.")
-    assert shown.endswith("\n\n" + rdp.REPORT + rdp.LINE_ABC)
-    assert shown.count("Джерела: ") == 1
+    assert shown == rdp.STARTED
     assert last_model_text(store, ref) == normalize(shown)
+    assert deliver(store, agent, ref) == Delivery(False, 1)
+    assert last_model_text(store, ref, LATER) == normalize(rdp.REPORT)
+    assert "Джерела: " not in last_model_text(store, ref, LATER)
+    entries = research(store, ref)
+    assert entries is not None and [e["sources"] for e in entries] == [REPORT_SOURCES]
 
 
 # «якщо потоковий JSON невалідний, `_settle` повторює через `generate_json` (без пошуку); `Found` першого

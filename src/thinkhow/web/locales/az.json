@@ -90,5 +90,8 @@
   "step_no_answer": "cavabsız",
   "clearer_yes": "daha aydın oldu",
   "clearer_partly": "bir az aydın oldu",
-  "clearer_no": "aydın olmadı"
+  "clearer_no": "aydın olmadı",
+  "deep_running": "Araşdırma gedir — yazmağa davam edə və ya çıxa bilərsiniz; hesabat hazır olan kimi burada görünəcək.",
+  "deep_broken": "Dərin araşdırmanı başa çatdırmaq mümkün olmadı. Onu yenidən istəyə bilərsiniz.",
+  "deep_expired": "Araşdırmanın nəticəsi artıq əlçatan deyil: Google onu 7 gün saxlayır, mövzu isə bu müddətdə açılmayıb. Onu yenidən istəyə bilərsiniz."
 }

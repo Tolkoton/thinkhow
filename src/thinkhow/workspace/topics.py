@@ -6,7 +6,7 @@ Paths are built here only, from the server's ids. Read rule: own or the owner; w
 import json
 import re
 import secrets
-from collections.abc import Generator, Iterator, Sequence
+from collections.abc import Callable, Generator, Iterator, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
@@ -15,8 +15,12 @@ from pydantic import BaseModel, ConfigDict
 
 from thinkhow.access import CurrentUser
 from thinkhow.facilitation.types import (
+    Collect,
     Decision,
+    DeepBroken,
     DeepProposed,
+    DeepReady,
+    DeepStarted,
     Facilitate,
     FacilitationContext,
     FacilitatorUpdate,
@@ -50,6 +54,7 @@ from thinkhow.workspace.model import (
     CARD_ID,
     SILENCE,
     Answered,
+    Delivery,
     Delta,
     DocumentTooLarge,
     Failed,
@@ -118,6 +123,24 @@ class PendingFile(BaseModel):
     pending: PendingDeep
 
 
+class RunningResearch(BaseModel):
+    """One deep research running in Google: its id, the answer `turn` that started it."""
+
+    model_config = ConfigDict(extra="forbid")
+    id: str
+    turn: int
+    question: str
+    deepest: bool
+    started_at: datetime
+
+
+class RunningFile(BaseModel):
+    """deep_running.json: the topic's deep researches started and not delivered yet (written only here)."""
+
+    model_config = ConfigDict(extra="forbid")
+    researches: list[RunningResearch]
+
+
 TOPIC_ID = re.compile(r"^t-[0-9a-f]{12}$")
 CONVERSATION = re.compile(r"^([A-Za-z0-9_-]{1,128})/(t-[0-9a-f]{12})/conversation\.md$")
 MARKDOWN = "text/markdown; charset=utf-8"
@@ -170,6 +193,7 @@ def open_topic(
         research,
         steps,
         question(asked.text) if question and asked else None,
+        bool(_peek_running(storage, ref)),
     )
 
 
@@ -257,6 +281,159 @@ def add_document(
         question=question,
         document=doc,
     )
+
+
+def deliver_research(
+    storage: Storage,
+    collect: Collect,
+    user: CurrentUser,
+    ref: TopicRef,
+    now: datetime,
+    broken_text: str,
+    expired_text: str,
+) -> Delivery:
+    """Flow (deep-research-agent): checks → someone else's topic the owner reads: only read (Q9, I3) →
+    deep_running.json (none; one that fails its check is deleted) → the topic busy (a turn awaiting its
+    answer, a proposal awaiting consent, Q6/Q15): nothing asked → each research collected → the topic read
+    again and the same checks → the reports and failure lines as turns, research.json, the running list
+    merged (I1)."""
+    _check_now(now)
+    _can_read(user, ref)
+    if ref.uid != user.id:
+        return Delivery(bool(_peek_running(storage, ref)), 0)
+    running = _read_running(storage, ref)
+    if not running:
+        return Delivery(False, 0)
+    if _busy(storage, ref, _read_conversation(storage, ref), now):
+        return Delivery(True, 0)
+    outcomes = _collected(collect, ref, running)
+    if not outcomes:
+        return Delivery(True, 0)
+    return _write_delivery(storage, ref, now, outcomes, broken_text, expired_text)
+
+
+def _collected(
+    collect: Collect, ref: TopicRef, running: Sequence["RunningResearch"]
+) -> list[tuple["RunningResearch", DeepReady | DeepBroken]]:
+    """The researches that ended, in the file's order; a running one and a failed request stay (Q8)."""
+    ended: list[tuple[RunningResearch, DeepReady | DeepBroken]] = []
+    for research in running:
+        try:
+            state = collect(research.id)
+        except Exception as exc:  # the record stays: the next request tries again
+            log_event(
+                "deep_collect_failed",
+                severity="WARNING",
+                uid=ref.uid,
+                topic_id=ref.topic_id,
+                research_id=research.id,
+                error=type(exc).__name__,
+            )
+            continue
+        if isinstance(state, DeepReady | DeepBroken):
+            ended.append((research, state))
+    return ended
+
+
+def _write_delivery(
+    storage: Storage,
+    ref: TopicRef,
+    now: datetime,
+    ended: Sequence[tuple["RunningResearch", DeepReady | DeepBroken]],
+    broken_text: str,
+    expired_text: str,
+) -> Delivery:
+    """Flow: the topic read again — busy now → nothing written (Seam 13) → a turn for each research still in
+    deep_running.json (one gone was delivered by another request) → conversation.md, research.json → the
+    running list read again, the written ids taken off it (a record added meanwhile stays)."""
+    conv = _read_conversation(storage, ref)
+    if _busy(storage, ref, conv, now):
+        _skipped(ref, "busy")
+        return Delivery(True, 0)
+    still = {r.id for r in _read_running(storage, ref) or []}
+    if _closed_at(conv.sessions[-1], now) is not None:
+        conv.sessions.append(conv_file.SessionDoc(no=conv.sessions[-1].no + 1))
+    entries: list[ResearchEntry] = []
+    written: list[tuple[RunningResearch, DeepReady | DeepBroken, int]] = []
+    for research, state in ended:
+        if research.id not in still:
+            _skipped(ref, "gone", research.id)
+            continue
+        no = conv.last_no() + 1
+        text = _delivered_text(state, broken_text, expired_text)
+        conv.sessions[-1].turns.append(conv_file.Turn(no, "model", conv_file.second(now), text))
+        if isinstance(state, DeepReady):
+            entries.append(_deep_entry(research, state, no))
+        written.append((research, state, no))
+    if not written:
+        return Delivery(bool(still), 0)
+    _write_conversation(storage, ref, conv)
+    if entries:
+        _append_research(storage, ref, entries)
+    left = _take_off(storage, ref, {r.id for r, _, _ in written})
+    for research, state, no in written:
+        _log_delivered(ref, research, state, no)
+    return Delivery(left > 0, len(written))
+
+
+def _delivered_text(state: DeepReady | DeepBroken, broken_text: str, expired_text: str) -> str:
+    if isinstance(state, DeepReady):
+        return conv_file.normalize(state.text) or broken_text
+    return expired_text if state.reason == "not_found" else broken_text
+
+
+def _deep_entry(research: "RunningResearch", state: DeepReady, turn: int) -> ResearchEntry:
+    return ResearchEntry(
+        turn=turn,
+        depth="deep",
+        queries=[],
+        sources=[ResearchSource(title=s.title, url=s.url) for s in state.sources],
+        suggestions_html=None,
+        question=research.question,
+        report=state.text,
+    )
+
+
+def _take_off(storage: Storage, ref: TopicRef, done: set[str]) -> int:
+    """deep_running.json as it is now without `done`; empty → deleted. How many records are left."""
+    left = [r for r in _read_running(storage, ref) or [] if r.id not in done]
+    _write_running(storage, ref, left)
+    return len(left)
+
+
+def _log_delivered(
+    ref: TopicRef, research: "RunningResearch", state: DeepReady | DeepBroken, no: int
+) -> None:
+    if isinstance(state, DeepReady):
+        log_event("deep_delivered", uid=ref.uid, topic_id=ref.topic_id, turn=no, research_id=research.id)
+        return
+    log_event(
+        "deep_broken",
+        severity="WARNING",
+        uid=ref.uid,
+        topic_id=ref.topic_id,
+        turn=no,
+        research_id=research.id,
+        reason=state.reason,
+    )
+
+
+def _skipped(ref: TopicRef, why: str, research_id: str | None = None) -> None:
+    log_event("deep_delivery_skipped", uid=ref.uid, topic_id=ref.topic_id, why=why, research_id=research_id)
+
+
+def _busy(storage: Storage, ref: TopicRef, conv: conv_file.Conversation, now: datetime) -> bool:
+    """A turn of the person awaits its answer, or the last turn is a proposal awaiting consent (Q6, Q15)."""
+    if _awaiting(conv, now):
+        return True
+    data = storage.read("users", f"{ref.uid}/{ref.topic_id}/deep_pending.json")
+    if data is None:
+        return False
+    try:
+        waiting = PendingFile.model_validate_json(data)
+    except ValueError:
+        return False
+    return waiting.turn == conv.last_no()
 
 
 def delete_topic(storage: Storage, user: CurrentUser, ref: TopicRef) -> None:
@@ -431,8 +608,12 @@ def _answer(
     ctx = FacilitationContext(
         card_id, history, problem_map, turn_no, text, lang, routing, spoken, _answered(waiting, turn_no)
     )
+
+    def started(research: DeepStarted) -> None:
+        _record_started(storage, ref, turn_no + 1, research, now)
+
     try:
-        facilitated = yield from _stream(facilitate(ctx))
+        facilitated = yield from _stream(facilitate(ctx), started)
     except Exception as exc:
         yield _failed(ref, turn_no, type(exc).__name__, len(history))
         return
@@ -482,9 +663,13 @@ class _Facilitated:
 
 
 def _stream(
-    items: Iterator[ReplyDelta | FacilitatorUpdate | RoutingEvent | ResearchEvent | DeepProposed],
+    items: Iterator[
+        ReplyDelta | FacilitatorUpdate | RoutingEvent | ResearchEvent | DeepProposed | DeepStarted
+    ],
+    started: Callable[[DeepStarted], None],
 ) -> Generator[Delta, None, _Facilitated]:
-    """Yields the text as deltas and collects the rest, up to the update (what follows it is not read)."""
+    """Yields the text as deltas and collects the rest, up to the update (what follows it is not read); a
+    research started in Google is recorded the moment it comes, before any end of the answer (Q17)."""
     decisions: list[Decision] = []
     research: list[ResearchEvent] = []
     proposed: PendingDeep | None = None
@@ -499,6 +684,9 @@ def _stream(
             continue
         if isinstance(item, DeepProposed):
             proposed = item.pending
+            continue
+        if isinstance(item, DeepStarted):
+            started(item)
             continue
         yield Delta(item.text)
     return _Facilitated(None, tuple(decisions), tuple(research), proposed)
@@ -674,10 +862,81 @@ def _write_map(storage: Storage, ref: TopicRef, problem_map: ProblemMap) -> None
 
 
 def _read_pending(storage: Storage, ref: TopicRef) -> PendingFile | None:
-    """The deep research waiting for consent; none without deep_pending.json (a parse error is not
-    recovered)."""
-    data = storage.read("users", f"{ref.uid}/{ref.topic_id}/deep_pending.json")
-    return None if data is None else PendingFile.model_validate_json(data)
+    """The deep research waiting for consent; none without deep_pending.json. A file that fails its check
+    (the form before deep-research-agent) is no proposal: logged and deleted, the turn answered as usual
+    (Q13) — it is read outside the answer's `try`, so raising would jam the topic."""
+    path = f"{ref.uid}/{ref.topic_id}/deep_pending.json"
+    data = storage.read("users", path)
+    if data is None:
+        return None
+    try:
+        return PendingFile.model_validate_json(data)
+    except ValueError as exc:
+        log_event(
+            "deep_pending_stale",
+            severity="WARNING",
+            uid=ref.uid,
+            topic_id=ref.topic_id,
+            error=type(exc).__name__,
+        )
+        storage.delete("users", path)
+        return None
+
+
+def _record_started(
+    storage: Storage, ref: TopicRef, answer_no: int, research: DeepStarted, now: datetime
+) -> None:
+    """The research Google runs now into deep_running.json, and its proposal gone in the same step (Q17)."""
+    record = RunningResearch(
+        id=research.research_id,
+        turn=answer_no,
+        question=research.question,
+        deepest=research.deepest,
+        started_at=now,
+    )
+    _write_running(storage, ref, [*(_read_running(storage, ref) or []), record])
+    storage.delete("users", f"{ref.uid}/{ref.topic_id}/deep_pending.json")
+
+
+def _read_running(storage: Storage, ref: TopicRef) -> list[RunningResearch] | None:
+    """The researches running; none without deep_running.json. A file that fails its check is logged and
+    deleted (Seam 7)."""
+    path = f"{ref.uid}/{ref.topic_id}/deep_running.json"
+    data = storage.read("users", path)
+    if data is None:
+        return None
+    try:
+        return RunningFile.model_validate_json(data).researches
+    except ValueError as exc:
+        log_event(
+            "deep_running_stale",
+            severity="WARNING",
+            uid=ref.uid,
+            topic_id=ref.topic_id,
+            error=type(exc).__name__,
+        )
+        storage.delete("users", path)
+        return None
+
+
+def _peek_running(storage: Storage, ref: TopicRef) -> list[RunningResearch]:
+    """Only read: the researches running; a missing or unreadable file is none (nothing deleted, I3)."""
+    data = storage.read("users", f"{ref.uid}/{ref.topic_id}/deep_running.json")
+    if data is None:
+        return []
+    try:
+        return RunningFile.model_validate_json(data).researches
+    except ValueError:
+        return []
+
+
+def _write_running(storage: Storage, ref: TopicRef, researches: list[RunningResearch]) -> None:
+    path = f"{ref.uid}/{ref.topic_id}/deep_running.json"
+    if not researches:
+        storage.delete("users", path)
+        return
+    body = RunningFile(researches=researches).model_dump_json().encode("utf-8")
+    storage.write("users", path, body, JSON)
 
 
 def _answered(waiting: PendingFile | None, turn_no: int) -> PendingDeep | None:

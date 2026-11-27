@@ -90,5 +90,8 @@
   "step_no_answer": "sen resposta",
   "clearer_yes": "fika más klaru",
   "clearer_partly": "un poku más klaru",
-  "clearer_no": "ka fika más klaru"
+  "clearer_no": "ka fika más klaru",
+  "deep_running": "Pesquiza sta ta anda — nhos pode kontinua ta skrebe o bai; rilatóriu ta parse li logu ki el fika prontu.",
+  "deep_broken": "Pesquiza fundu ka konsigi kaba. Nhos pode pidi-l otu bes.",
+  "deep_expired": "Rizultadu di pesquiza dja ka sta dispunível: Google ta guarda-l 7 dia, i tema ka foi abridu na kel tenpu. Nhos pode pidi-l otu bes."
 }

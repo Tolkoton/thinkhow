@@ -90,5 +90,8 @@
   "step_no_answer": "walay tubag",
   "clearer_yes": "mas klaro na",
   "clearer_partly": "medyo mas klaro",
-  "clearer_no": "dili mas klaro"
+  "clearer_no": "dili mas klaro",
+  "deep_running": "Nagpadayon ang panukiduki — mahimo kang magpadayon sa pagsulat o mobiya; ang report makita dinhi dayon kung andam na kini.",
+  "deep_broken": "Ang lawom nga panukiduki wala mahuman. Mahimo nimo kining pangayoon pag-usab.",
+  "deep_expired": "Ang resulta sa panukiduki dili na magamit: gitipigan kini sa Google sulod sa 7 ka adlaw, ug wala maablihi ang topiko niadtong panahona. Mahimo nimo kining pangayoon pag-usab."
 }

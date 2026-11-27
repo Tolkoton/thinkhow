@@ -90,5 +90,8 @@
   "step_no_answer": "tiada jawapan",
   "clearer_yes": "menjadi lebih jelas",
   "clearer_partly": "sedikit lebih jelas",
-  "clearer_no": "tidak lebih jelas"
+  "clearer_no": "tidak lebih jelas",
+  "deep_running": "Penyelidikan sedang berjalan — anda boleh terus menulis atau keluar; laporan akan muncul di sini sebaik sahaja siap.",
+  "deep_broken": "Penyelidikan mendalam tidak dapat diselesaikan. Anda boleh memintanya sekali lagi.",
+  "deep_expired": "Hasil penyelidikan tidak lagi tersedia: Google menyimpannya selama 7 hari, dan topik ini tidak dibuka dalam tempoh itu. Anda boleh memintanya sekali lagi."
 }

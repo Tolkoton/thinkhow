@@ -90,5 +90,8 @@
   "step_no_answer": "bez odpowiedzi",
   "clearer_yes": "jest jaśniej",
   "clearer_partly": "trochę jaśniej",
-  "clearer_no": "nie jest jaśniej"
+  "clearer_no": "nie jest jaśniej",
+  "deep_running": "Badanie trwa — można pisać dalej albo wyjść; raport pojawi się tutaj, gdy tylko będzie gotowy.",
+  "deep_broken": "Nie udało się dokończyć pogłębionego badania. Można poprosić o nie ponownie.",
+  "deep_expired": "Wynik badania nie jest już dostępny: Google przechowuje go przez 7 dni, a w tym czasie temat nie został otwarty. Można poprosić o nie ponownie."
 }

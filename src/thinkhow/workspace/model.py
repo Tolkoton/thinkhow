@@ -75,6 +75,15 @@ class TopicView:
     research: tuple[ResearchView, ...] = ()
     steps: tuple["StepResult", ...] = ()
     step_question: str | None = None
+    researching: bool = False  # a deep research of the topic is running in Google (deep-research-agent)
+
+
+@dataclass(frozen=True)
+class Delivery:
+    """What one delivery of deep reports did: whether researches still run, how many reports it wrote."""
+
+    running: bool
+    delivered: int
 
 
 @dataclass(frozen=True)

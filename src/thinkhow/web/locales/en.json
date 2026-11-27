@@ -90,5 +90,8 @@
   "step_no_answer": "no answer",
   "clearer_yes": "it became clearer",
   "clearer_partly": "a bit clearer",
-  "clearer_no": "not clearer"
+  "clearer_no": "not clearer",
+  "deep_running": "The research is running — you can keep writing or leave; the report will appear here as soon as it is ready.",
+  "deep_broken": "The deep research could not be finished. You can ask for it again.",
+  "deep_expired": "The result of the research is no longer available: Google keeps it for 7 days, and the topic was not opened in that time. You can ask for it again."
 }

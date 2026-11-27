@@ -1,9 +1,9 @@
-"""Contract tests of deep-research-confirm-first: the invariants I1–I4, each on inputs chosen by hand from its
-«Domain» (slice tester; expected values written by hand). Every answer reads the topic through a new storage
+"""Contract tests of deep-research-confirm-first: its invariants I2–I4, each on inputs chosen by hand from its
+«Domain», rewritten to the deep-research-agent contract (supersede: the proposal is the agent's plan,
+«yes» starts the agent and answers the `started` line; I1 — the searches after «yes» — is gone with the search
+cycle) (slice tester; expected values written by hand). Every answer reads the topic through a new storage
 object on the same folder."""
 
-from collections import Counter
-from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
@@ -12,28 +12,27 @@ from dc_fakes import (
     CHANGE,
     DAY,
     DQ,
-    FILE_1,
-    FILE_2,
-    FILE_4,
-    PLAN_1,
-    PLAN_2,
-    PLAN_4,
-    PLAN_RAW_1,
-    PLAN_RAW_2,
-    PLAN_RAW_4,
-    PROPOSAL_1,
-    PROPOSAL_2,
-    PROPOSAL_4,
-    QE,
-    REPORT,
-    SEARCHES,
-    SOURCES_LINE_1,
-    STEPS_1,
-    STEPS_2,
-    STEPS_4,
+    ID_A,
+    ID_B,
+    ID_C,
+    INTRO_RAW_A,
+    INTRO_RAW_B,
+    INTRO_RAW_C,
+    PENDING_A,
+    PENDING_B,
+    PENDING_C,
+    PLAN_A,
+    PLAN_B,
+    PLAN_C,
+    PROPOSAL_A,
+    PROPOSAL_B,
+    PROPOSAL_C,
+    RESEARCH_1,
+    STARTED,
     T0,
     DcLlm,
     Down,
+    FakeResearcher,
     Q,
     Scripted,
     Stream,
@@ -44,95 +43,27 @@ from dc_fakes import (
     consent_raw,
     fa,
     fac,
-    is_report,
     new_topic,
     pending_file,
     plain,
+    planned,
     propose_on_router,
     recorded,
     router_ask,
     router_deep,
     rq,
     say,
+    starting,
     store_at,
 )
 
-from thinkhow.platform import llm as pl
-from thinkhow.workspace import Answered, Failed, TopicRef
+from thinkhow.workspace import Answered, Failed
 from thinkhow.workspace.conversation import normalize
 
-DOWN = pl.LlmUnavailable("search down")
-M = timedelta(minutes=1)
 
-
-def card_proposal(tmp_path: Path, ref: TopicRef, plan: str) -> None:
-    llm = DcLlm(streams=[Stream([CARD_REPLY], card_raw(CARD_REPLY, "a_one", DQ))], plans=[plan])
-    got, _ = say(tmp_path, fac(llm), ref, "Досліди ринок глибоко.")
-    assert got[-1] == Answered(2), got[-1]
-
-
-def research_raw(tmp_path: Path, ref: TopicRef) -> bytes | None:
+def research_raw(tmp_path: Path, ref: Any) -> bytes | None:
     data: bytes | None = rq.raw_research(store_at(tmp_path), ref)
     return data
-
-
-# ------------------------------------------------------------------ I1
-
-
-def test_I1_after_yes_the_searches_are_exactly_the_shown_sub_questions_and_the_plan_is_not_called(
-    tmp_path: Path,
-) -> None:
-    # (a) the router's path, three sub-questions, every search found
-    a = tmp_path / "a"
-    ref = new_topic(a)
-    propose_on_router(a, ref)
-    llm = agree_llm()
-    got, shown = say(a, fac(llm), ref, "Так.")
-    assert got[-1] == Answered(4), got[-1]
-    assert Counter(llm.prompts()) == Counter(PLAN_1) and llm.of("plan") == []
-    assert shown.startswith(STEPS_1 + "\n")
-
-    # (b) under the card, two sub-questions, one search failed
-    b = tmp_path / "b"
-    ref = new_topic(b, "alpha")
-    card_proposal(b, ref, PLAN_RAW_2)
-    searches: dict[str, Any] = dict(SEARCHES) | {QE: DOWN}
-    llm = agree_llm(searches=searches)
-    got, shown = say(b, fac(llm), ref, "Давай.")
-    assert got[-1] == Answered(4), got[-1]
-    assert Counter(llm.prompts()) == Counter(PLAN_2) and llm.of("plan") == []
-    assert shown.startswith(STEPS_2 + "\n")
-
-    # (c) a change before yes: the new four sub-questions are searched, not the old three
-    c = tmp_path / "c"
-    ref = new_topic(c)
-    propose_on_router(c, ref)
-    got, _ = say(c, fac(DcLlm(consents=[consent_raw("change")], plans=[PLAN_RAW_4])), ref, CHANGE)
-    assert got[-1] == Answered(4), got[-1]
-    llm = agree_llm()
-    got, shown = say(c, fac(llm), ref, "Запускай.")
-    assert got[-1] == Answered(6), got[-1]
-    assert Counter(llm.prompts()) == Counter(PLAN_4) and llm.of("plan") == []
-    assert shown.startswith(STEPS_4 + "\n")
-
-    # (d) «так» to the step question after a break (S6), in reply and in retry after a failure: no search
-    for name, failed_first in (("d", False), ("e", True)):
-        d = tmp_path / name
-        ref = new_topic(d)
-        got, _ = say(
-            d, Scripted([plain("Добре. Що зробите першим кроком?", [chosen_step(2)])]), ref, "Шукаю клієнтів."
-        )
-        assert got[-1] == Answered(2), got[-1]
-        propose_on_router(d, ref)
-        llm = DcLlm(router=[router_ask()])
-        if failed_first:
-            got, _ = say(d, Scripted([[Down("model down")]]), ref, "Так.", T0 + DAY, question=Q)
-            assert isinstance(got[-1], Failed), got[-1]
-            got, _ = again(d, fac(llm), ref, T0 + DAY + M)
-        else:
-            got, _ = say(d, fac(llm), ref, "Так.", T0 + DAY, question=Q)
-        assert got[-1] == Answered(7), got[-1]
-        assert llm.prompts() == [] and llm.of("consent") == []
 
 
 # ------------------------------------------------------------------ I2
@@ -141,11 +72,11 @@ def test_I1_after_yes_the_searches_are_exactly_the_shown_sub_questions_and_the_p
 def test_I2_the_answer_that_decides_to_research_deep_makes_no_search_and_writes_no_research(
     tmp_path: Path,
 ) -> None:
-    # the router's «answer» with a deep_question
+    # the router's «answer» with a deep_question (the model double fails any search call)
     a = tmp_path / "a"
     ref = new_topic(a)
-    llm = propose_on_router(a, ref)
-    assert llm.prompts() == [] and llm.of("report") == []
+    _, researcher = propose_on_router(a, ref)
+    assert researcher.of("start") == []
     assert research_raw(a, ref) is None
 
     # the facilitator under the card with a deep_question, after a quick search that wrote research.json
@@ -160,24 +91,26 @@ def test_I2_the_answer_that_decides_to_research_deep_makes_no_search_and_writes_
             )
         ]
     )
-    got, _ = say(b, fac(quick), ref, "Скільки коштує оренда?")
+    got, _ = say(b, fac(quick, FakeResearcher()), ref, "Скільки коштує оренда?")
     assert got[-1] == Answered(2), got[-1]
     before = research_raw(b, ref)
     assert before is not None
-    llm = DcLlm(streams=[Stream([CARD_REPLY], card_raw(CARD_REPLY, "a_one", DQ))], plans=[PLAN_RAW_1])
-    got, _ = say(b, fac(llm), ref, "Досліди ринок глибоко.")
+    llm = DcLlm(streams=[Stream([CARD_REPLY], card_raw(CARD_REPLY, "a_one", DQ))], intros=[INTRO_RAW_A])
+    researcher = planned((ID_A, PLAN_A))
+    got, _ = say(b, fac(llm, researcher), ref, "Досліди ринок глибоко.")
     assert got[-1] == Answered(4), got[-1]
-    assert llm.prompts() == [] and llm.of("report") == []
+    assert researcher.of("start") == []
     assert research_raw(b, ref) == before
 
     # a change of the proposal
     c = tmp_path / "c"
     ref = new_topic(c)
     propose_on_router(c, ref)
-    llm = DcLlm(consents=[consent_raw("change")], plans=[PLAN_RAW_2])
-    got, _ = say(c, fac(llm), ref, CHANGE)
+    llm = DcLlm(consents=[consent_raw("change")], intros=[INTRO_RAW_B])
+    researcher = planned((ID_B, PLAN_B))
+    got, _ = say(c, fac(llm, researcher), ref, CHANGE)
     assert got[-1] == Answered(4), got[-1]
-    assert llm.prompts() == [] and llm.of("report") == []
+    assert researcher.of("start") == []
     assert research_raw(c, ref) is None
 
 
@@ -200,52 +133,57 @@ def test_I3_after_every_successful_answer_the_file_exists_iff_that_answer_propos
     step(Scripted([plain("Добре. Що зробите першим кроком?", [chosen_step(2)])]), "Шукаю клієнтів.", 2, None)
     # a proposal
     step(
-        fac(DcLlm(router=[router_deep()], plans=[PLAN_RAW_1])),
+        fac(DcLlm(router=[router_deep()], intros=[INTRO_RAW_A]), planned((ID_A, PLAN_A))),
         "Досліди глибоко.",
         4,
-        {"turn": 4, "pending": FILE_1},
+        (4, PENDING_A),
     )
     # a change: the new one, with the number of this answer
     step(
-        fac(DcLlm(consents=[consent_raw("change")], plans=[PLAN_RAW_2])),
+        fac(DcLlm(consents=[consent_raw("change")], intros=[INTRO_RAW_B]), planned((ID_B, PLAN_B))),
         CHANGE,
         6,
-        {"turn": 6, "pending": FILE_2},
+        (6, PENDING_B),
     )
     # something else: dropped
-    step(fac(DcLlm(consents=[consent_raw("other")], router=[router_ask()])), "А про нішу?", 8, None)
+    step(
+        fac(DcLlm(consents=[consent_raw("other")], router=[router_ask()]), FakeResearcher()),
+        "А про нішу?",
+        8,
+        None,
+    )
     # a proposal again, then a failed answer leaves it, then retry with «no»: gone
     step(
-        fac(DcLlm(router=[router_deep()], plans=[PLAN_RAW_4])),
+        fac(DcLlm(router=[router_deep()], intros=[INTRO_RAW_C]), planned((ID_C, PLAN_C))),
         "Досліди глибше.",
         10,
-        {"turn": 10, "pending": FILE_4},
+        (10, PENDING_C),
     )
     got, _ = say(tmp_path, Scripted([[Down("model down")]]), ref, "Ні.")
     assert isinstance(got[-1], Failed)
-    assert pending_file(tmp_path, ref) == {"turn": 10, "pending": FILE_4}
+    assert pending_file(tmp_path, ref) == (10, PENDING_C)
     no = DcLlm(
         consents=[consent_raw("no")], router=[router_deep()], streams=[Stream(list(fa.DELTAS), fa.fact_raw())]
     )
-    got, _ = again(tmp_path, fac(no), ref)
+    got, _ = again(tmp_path, fac(no, FakeResearcher()), ref)
     assert got[-1] == Answered(12), got[-1]
     assert pending_file(tmp_path, ref) is None
     # a proposal, then «yes»: gone
     step(
-        fac(DcLlm(router=[router_deep()], plans=[PLAN_RAW_1])),
+        fac(DcLlm(router=[router_deep()], intros=[INTRO_RAW_A]), planned((ID_A, PLAN_A))),
         "Досліди глибоко.",
         14,
-        {"turn": 14, "pending": FILE_1},
+        (14, PENDING_A),
     )
-    step(fac(agree_llm()), "Так.", 16, None)
+    step(fac(agree_llm(), starting(RESEARCH_1)), "Так.", 16, None)
     # a proposal, a break with the step question before the person's «так»: gone, and no consent read
     step(
-        fac(DcLlm(router=[router_deep()], plans=[PLAN_RAW_2])),
+        fac(DcLlm(router=[router_deep()], intros=[INTRO_RAW_B]), planned((ID_B, PLAN_B))),
         "Досліди конкурентів.",
         18,
-        {"turn": 18, "pending": FILE_2},
+        (18, PENDING_B),
     )
-    step(fac(DcLlm(router=[router_ask()])), "Так.", 21, None, T0 + DAY, Q)
+    step(fac(DcLlm(router=[router_ask()]), FakeResearcher()), "Так.", 21, None, T0 + DAY, Q)
 
 
 # ------------------------------------------------------------------ I4
@@ -255,38 +193,30 @@ def test_I4_the_text_shown_equals_the_recorded_answer_on_every_path_of_the_slice
     # the proposal on the router's path
     a = tmp_path / "a"
     ref = new_topic(a)
-    got, shown = say(a, fac(DcLlm(router=[router_deep()], plans=[PLAN_RAW_1])), ref, "Досліди глибоко.")
+    llm = DcLlm(router=[router_deep()], intros=[INTRO_RAW_A])
+    got, shown = say(a, fac(llm, planned((ID_A, PLAN_A))), ref, "Досліди глибоко.")
     assert got[-1] == Answered(2), got[-1]
-    assert shown == PROPOSAL_1 and recorded(a, ref) == normalize(shown)
+    assert shown == PROPOSAL_A and recorded(a, ref) == normalize(shown)
 
     # a change of it
-    got, shown = say(a, fac(DcLlm(consents=[consent_raw("change")], plans=[PLAN_RAW_4])), ref, CHANGE)
+    llm = DcLlm(consents=[consent_raw("change")], intros=[INTRO_RAW_C])
+    got, shown = say(a, fac(llm, planned((ID_C, PLAN_C))), ref, CHANGE)
     assert got[-1] == Answered(4), got[-1]
-    assert shown == PROPOSAL_4 and recorded(a, ref) == normalize(shown)
+    assert shown == PROPOSAL_C and recorded(a, ref) == normalize(shown)
 
-    # the report after yes, with sources
+    # the started line after yes
     b = tmp_path / "b"
     ref = new_topic(b)
     propose_on_router(b, ref)
-    got, shown = say(b, fac(agree_llm()), ref, "Так.")
+    got, shown = say(b, fac(agree_llm(), starting(RESEARCH_1)), ref, "Так.")
     assert got[-1] == Answered(4), got[-1]
-    assert is_report(shown, STEPS_1, REPORT + SOURCES_LINE_1) and recorded(b, ref) == normalize(shown)
-
-    # the report after yes, without sources
-    c = tmp_path / "c"
-    ref = new_topic(c)
-    propose_on_router(c, ref)
-    bare: dict[str, Any] = {q: (SEARCHES[q][0], None) for q in PLAN_1}
-    got, shown = say(c, fac(agree_llm(searches=bare)), ref, "Так.")
-    assert got[-1] == Answered(4), got[-1]
-    assert "Джерела: " not in shown
-    assert shown.startswith(STEPS_1) and recorded(c, ref) == normalize(shown)
+    assert shown == STARTED and recorded(b, ref) == normalize(shown)
 
     # the proposal after the card's reply
     d = tmp_path / "d"
     ref = new_topic(d, "alpha")
-    llm = DcLlm(streams=[Stream([CARD_REPLY], card_raw(CARD_REPLY, "a_one", DQ))], plans=[PLAN_RAW_2])
-    got, shown = say(d, fac(llm), ref, "Досліди ринок глибоко.")
+    llm = DcLlm(streams=[Stream([CARD_REPLY], card_raw(CARD_REPLY, "a_one", DQ))], intros=[INTRO_RAW_B])
+    got, shown = say(d, fac(llm, planned((ID_B, PLAN_B))), ref, "Досліди ринок глибоко.")
     assert got[-1] == Answered(2), got[-1]
-    assert shown.startswith(CARD_REPLY) and shown.endswith(PROPOSAL_2)
+    assert shown.startswith(CARD_REPLY) and shown.endswith(PROPOSAL_B)
     assert recorded(d, ref) == normalize(shown)

@@ -90,5 +90,8 @@
   "step_no_answer": "tanpa wangsulan",
   "clearer_yes": "dados langkung cetha",
   "clearer_partly": "rada langkung cetha",
-  "clearer_no": "mboten langkung cetha"
+  "clearer_no": "mboten langkung cetha",
+  "deep_running": "Panaliten saweg lumampah — panjenengan saged lajeng nyerat utawi tindak; laporanipun badhe katingal wonten ing ngriki sasampunipun cumawis.",
+  "deep_broken": "Panaliten ingkang lebet mboten saged dipunrampungaken. Panjenengan saged nyuwun malih.",
+  "deep_expired": "Asiling panaliten sampun mboten wonten malih: Google nyimpen asil punika namung 7 dinten, lan topik punika mboten dipunbikak salebetipun wekdal punika. Panjenengan saged nyuwun malih."
 }

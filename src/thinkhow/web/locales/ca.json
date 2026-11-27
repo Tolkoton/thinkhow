@@ -90,5 +90,8 @@
   "step_no_answer": "sense resposta",
   "clearer_yes": "ha quedat més clar",
   "clearer_partly": "una mica més clar",
-  "clearer_no": "no ha quedat més clar"
+  "clearer_no": "no ha quedat més clar",
+  "deep_running": "La recerca està en curs — pot continuar escrivint o marxar; l'informe apareixerà aquí tan bon punt estigui llest.",
+  "deep_broken": "No s'ha pogut acabar la recerca a fons. Pot demanar-la de nou.",
+  "deep_expired": "El resultat de la recerca ja no està disponible: Google el conserva 7 dies, i el tema no s'ha obert en aquest temps. Pot demanar-la de nou."
 }

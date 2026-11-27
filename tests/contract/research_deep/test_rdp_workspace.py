@@ -1,34 +1,40 @@
-"""Contract tests of research-deep through `workspace.reply`: deep research under the card, the whole way
-(Seam 1, with `ScriptedLlm`), on the router's path (Seam 2), and every search failed (Seam 3)
-(slice tester; from the contract).
+"""Contract tests of research-deep through `workspace`: deep research under the card, the whole way (Seam 1,
+with `ScriptedLlm`), and on the router's path (Seam 2) (slice tester; from the contract).
 
 Superseded by deep-research-confirm-first: the reply that decides on deep research writes a proposal
-(`deep_pending.json`) and searches nothing; the cycle and its writes come on the person's next turn when they
-agree («yes»)."""
+(`deep_pending.json`) and searches nothing.
+Superseded by deep-research-agent: «yes» starts the agent's research (`deep_running.json`) and answers with
+the started line; the report comes later through `deliver_research` as its own model turn and a `depth="deep"`
+entry of `research.json` (`queries=[]`, `suggestions_html=None`); no facts go into the map. Seam 3 (every
+search failed) is gone with the searches."""
 
+import json
 from collections.abc import Sequence
+from datetime import timedelta
 from functools import partial
 from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel
 from rdp_fakes import (
+    BROKEN_TEXT,
     DQ,
-    FACT_1,
-    FACT_2,
-    LINE_ABC,
-    PROPOSAL_ABC,
-    QUERIES_ABC,
+    EXPIRED_TEXT,
+    PLAN,
+    PLAN_ID,
+    PROPOSAL,
     REPORT,
-    SEARCHES_ABC,
-    STEPS_ABC,
+    REPORT_SOURCES,
+    REPORT_SOURCES_JSON,
+    RESEARCH_ID,
+    STARTED,
+    AgentDouble,
     card_answer,
     card_update,
     consent_raw,
     fa,
     full_deep,
-    plan_raw,
-    report_raw,
+    intro_raw,
     rq,
     with_deep_question,
 )
@@ -36,15 +42,16 @@ from rdp_fakes import (
 from thinkhow.facilitation import respond
 from thinkhow.facilitation.types import (
     DeepConsent,
-    DeepPlan,
-    DeepReport,
+    DeepIntro,
+    DeepReady,
     FacilitatorUpdate,
     MapUpdate,
     ReplyDelta,
 )
 from thinkhow.platform import llm as pl
+from thinkhow.platform.research import Planned
 from thinkhow.platform.storage import LocalStorage
-from thinkhow.workspace import Answered, Delta, Failed, open_topic, reply
+from thinkhow.workspace import Answered, Delivery, Delta, deliver_research, open_topic, reply
 from thinkhow.workspace.conversation import normalize
 
 FIRST = "Звучить як питання ринку. Досліджую глибше."
@@ -53,20 +60,17 @@ LINE_1 = "\n\nДжерела: [Перше джерело](https://q.example/firs
 SEED = "Кому саме ви хочете продавати?"
 GOAL = {"id": "d5-1", "type": "goal", "text": "продавати консалтинг Mittelstand", "turn": "t1"}
 PENDING = "deep_pending.json"
-SOURCES_ABC = [
-    {"title": "Mittelstand Studie", "url": "https://a.example/mittelstand"},
-    {"title": "Beratermarkt", "url": "https://b.example/markt"},
-    {"title": "IHK Leipzig", "url": "https://c.example/ihk"},
-]
+RUNNING = "deep_running.json"
+LATER = rq.T0 + timedelta(minutes=10)
 
 
 def deep_entry(turn: int) -> dict[str, Any]:
     return {
         "turn": turn,
         "depth": "deep",
-        "queries": list(QUERIES_ABC),
-        "sources": SOURCES_ABC,
-        "suggestions_html": "<div>підказки Б</div>",
+        "queries": [],
+        "sources": REPORT_SOURCES_JSON,
+        "suggestions_html": None,
         "question": DQ,
         "report": REPORT,
     }
@@ -77,17 +81,37 @@ def say(store: LocalStorage, fac: Any, ref: Any, text: str) -> tuple[list[Any], 
     return got, "".join(e.text for e in got if isinstance(e, Delta))
 
 
-def recorded(store: LocalStorage, ref: Any) -> str:
-    return open_topic(store, rq.ALICE, ref, rq.T0).sessions[-1].turns[-1].text
+def last(store: LocalStorage, ref: Any, at: Any = rq.T0) -> tuple[int, str, str]:
+    turn = open_topic(store, rq.ALICE, ref, at).sessions[-1].turns[-1]
+    return turn.no, turn.role, turn.text
+
+
+def researching(store: LocalStorage, ref: Any) -> list[str] | None:
+    data = store.read("users", rq.topic_path(ref, RUNNING))
+    return None if data is None else [r["id"] for r in json.loads(data)["researches"]]
+
+
+class Collect:
+    """A `Collect` double: the research of the scenario is ready with the report."""
+
+    def __init__(self) -> None:
+        self.calls: list[str] = []
+
+    def __call__(self, research_id: str) -> DeepReady:
+        self.calls.append(research_id)
+        assert research_id == RESEARCH_ID, research_id
+        return DeepReady(REPORT, REPORT_SOURCES)
+
+
+def deliver(store: LocalStorage, collect: Collect, ref: Any) -> Delivery:
+    return deliver_research(store, collect, rq.ALICE, ref, LATER, BROKEN_TEXT, EXPIRED_TEXT)
 
 
 def scripted() -> pl.ScriptedLlm:
     def script(system: str, contents: Sequence[pl.Turn], schema: type[BaseModel]) -> str:
         fields = schema.model_fields
-        if issubclass(schema, DeepPlan):
-            return plan_raw()
-        if issubclass(schema, DeepReport):
-            return report_raw()
+        if issubclass(schema, DeepIntro):
+            return intro_raw()
         if issubclass(schema, DeepConsent):
             return consent_raw("yes")
         if "reply" in fields:
@@ -99,11 +123,11 @@ def scripted() -> pl.ScriptedLlm:
     def found_script(system: str, contents: Sequence[pl.Turn], schema: type[BaseModel]) -> pl.Found | None:
         return FOUND_1 if "reply" in schema.model_fields else None
 
-    def search_script(system: str, prompt: str) -> tuple[str, pl.Found | None]:
-        answer: tuple[str, pl.Found | None] = SEARCHES_ABC[prompt]
-        return answer
+    return pl.ScriptedLlm(script, found_script=found_script)
 
-    return pl.ScriptedLlm(script, found_script=found_script, search_script=search_script)
+
+def the_agent() -> AgentDouble:
+    return AgentDouble(plans=[Planned(PLAN_ID, PLAN)], starts=[RESEARCH_ID])
 
 
 def test_seam1_deep_under_the_card_through_workspace_writes_the_shown_text_research_map_and_the_card_end(
@@ -120,89 +144,72 @@ def test_seam1_deep_under_the_card_through_workspace_writes_the_shown_text_resea
     )
     got, _ = say(store, rq.ScenarioFacilitate([[ReplyDelta(SEED), seed]]), ref, "Хочу продавати консалтинг.")
     assert isinstance(got[-1], Answered)
-    fac = partial(respond, knowledge=rq.knowledge(), llm=scripted())
+    agent = the_agent()
+    fac = partial(respond, knowledge=rq.knowledge(), llm=scripted(), researcher=agent)
 
     # the reply that decides on deep research: the card's answer, its sources line, then the proposal
     got, shown = say(store, fac, ref, "Досліди це глибоко.")
     assert isinstance(got[-1], Answered), got[-1]
-    assert shown.startswith(FIRST + LINE_1) and shown.endswith(PROPOSAL_ABC)
-    assert shown[len(FIRST + LINE_1) : -len(PROPOSAL_ABC)].strip() == ""
-    assert recorded(store, ref) == normalize(shown)
+    assert shown.startswith(FIRST + LINE_1) and shown.endswith(PROPOSAL)
+    assert shown[len(FIRST + LINE_1) : -len(PROPOSAL)].strip() == ""
+    assert last(store, ref) == (4, "model", normalize(shown))
     assert store.read("users", rq.topic_path(ref, PENDING)) is not None
     entries = rq.read_research(store, ref)
     assert entries is not None and [(e["turn"], e["depth"]) for e in entries] == [(4, "quick")]
+    quick = entries[0]
     routing = fa.read_routing(store, ref)
     assert routing is not None
     assert (routing[-1].kind, routing[-1].end, routing[-1].card_id) == ("end", "done", "beta")
+    assert agent.of("start") == []
 
-    # the person agrees: the cycle over the shown sub-questions
+    # the person agrees: the agent's research starts over the shown plan, the answer is the started line
     got, shown = say(store, fac, ref, "Так, запускай.")
     assert isinstance(got[-1], Answered), got[-1]
-    assert shown == STEPS_ABC + "\n\n" + REPORT + LINE_ABC
-    assert recorded(store, ref) == normalize(shown)
-
-    entries = rq.read_research(store, ref)
-    assert entries is not None and len(entries) == 2
-    assert (entries[0]["turn"], entries[0]["depth"]) == (4, "quick")
-    assert entries[0]["sources"] == [{"title": "Перше джерело", "url": "https://q.example/first"}]
-    assert entries[1] == deep_entry(6)
-
-    items = rq.read_map(store, ref)["items"]
-    assert GOAL in items
-    assert {"id": "d5-2", "type": "fact", "text": FACT_1, "turn": "t5"} in items
-    assert {"id": "d5-3", "type": "fact", "text": FACT_2, "turn": "t5"} in items
-    assert len(items) == 3
+    assert shown == STARTED
+    assert last(store, ref) == (6, "model", STARTED)
+    ((plan_id, plan, _brief, deepest),) = agent.of("start")
+    assert (plan_id, plan, deepest) == (PLAN_ID, PLAN, False)
+    assert researching(store, ref) == [RESEARCH_ID]
     assert store.read("users", rq.topic_path(ref, PENDING)) is None
+    assert rq.read_research(store, ref) == [quick]
+
+    # the report comes as the next model turn; research.json keeps the quick entry and gains the deep one
+    collect = Collect()
+    assert deliver(store, collect, ref) == Delivery(False, 1)
+    assert collect.calls == [RESEARCH_ID]
+    assert last(store, ref, LATER) == (7, "model", REPORT)
+    assert rq.read_research(store, ref) == [quick, deep_entry(7)]
+    assert quick["sources"] == [{"title": "Перше джерело", "url": "https://q.example/first"}]
+    assert rq.read_map(store, ref)["items"] == [GOAL]
+    assert researching(store, ref) is None
 
 
-def test_seam2_deep_on_the_router_path_through_workspace_writes_routing_research_map_and_the_shown_text(
+def test_seam2_deep_on_the_router_path_through_workspace_writes_routing_research_and_the_shown_text(
     tmp_path: Path,
 ) -> None:
     store = LocalStorage(tmp_path)
     ref = rq.topic(store)
     llm = full_deep(router=[with_deep_question(fa.answer_raw(), DQ)], consents=[consent_raw("yes")])
-    fac = partial(respond, knowledge=fa.knowledge(), llm=llm)
+    agent = the_agent()
+    fac = partial(respond, knowledge=fa.knowledge(), llm=llm, researcher=agent)
     got, shown = say(store, fac, ref, "Досліди глибоко.")
     assert isinstance(got[-1], Answered), got[-1]
-    assert shown == PROPOSAL_ABC
-    assert llm.of("search") == [] and llm.of("report") == []
+    assert shown == PROPOSAL
+    assert agent.of("start") == []
     assert rq.read_research(store, ref) is None
 
     got, shown = say(store, fac, ref, "Так.")
     assert isinstance(got[-1], Answered), got[-1]
-    assert shown == STEPS_ABC + "\n\n" + REPORT + LINE_ABC
-    assert recorded(store, ref) == normalize(shown)
+    assert shown == STARTED
+    assert last(store, ref) == (4, "model", STARTED)
     assert fa.ROUTER_REPLY not in shown
     assert llm.of("stream") == []
     routing = fa.read_routing(store, ref)
     assert routing is not None and [(d.kind, d.turn) for d in routing] == [("answer", 1)]
-    assert rq.read_research(store, ref) == [deep_entry(4)]
-    items = rq.read_map(store, ref)["items"]
-    assert {"id": "d3-1", "type": "fact", "text": FACT_1, "turn": "t3"} in items
-    assert {"id": "d3-2", "type": "fact", "text": FACT_2, "turn": "t3"} in items
+    assert rq.read_research(store, ref) is None
+    assert researching(store, ref) == [RESEARCH_ID]
 
-
-def test_seam3_every_search_failed_is_failed_and_no_file_changes_but_the_turn_of_the_person(
-    tmp_path: Path,
-) -> None:
-    store = LocalStorage(tmp_path)
-    ref = rq.topic(store)
-    down = pl.LlmUnavailable("search down")
-    llm = full_deep(router=[with_deep_question(fa.answer_raw(), DQ)], consents=[consent_raw("yes")])
-    llm.searches = {q: down for q in SEARCHES_ABC}
-    fac = partial(respond, knowledge=fa.knowledge(), llm=llm)
-    got, _ = say(store, fac, ref, "Досліди глибоко.")
-    assert isinstance(got[-1], Answered), got[-1]
-    names = ("map.json", "routing.json", "research.json", PENDING)
-    before = {n: store.read("users", rq.topic_path(ref, n)) for n in names}
-    got, _ = say(store, fac, ref, "Так.")
-    assert isinstance(got[-1], Failed), got[-1]
-    assert len(llm.of("search")) == 3
-    assert llm.of("report") == []
-    assert {n: store.read("users", rq.topic_path(ref, n)) for n in names} == before
-    turns = [t for s in open_topic(store, rq.ALICE, ref, rq.T0).sessions for t in s.turns]
-    assert [(t.role, t.text) for t in turns] == [
-        ("user", "Досліди глибоко."),
-        ("model", PROPOSAL_ABC),
-        ("user", "Так."),
-    ]
+    collect = Collect()
+    assert deliver(store, collect, ref) == Delivery(False, 1)
+    assert last(store, ref, LATER) == (5, "model", REPORT)
+    assert rq.read_research(store, ref) == [deep_entry(5)]

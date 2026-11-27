@@ -13,6 +13,7 @@ from thinkhow.facilitation.route import RouterAnswer, route
 from thinkhow.facilitation.types import (
     Decision,
     DeepProposed,
+    DeepStarted,
     FacilitationContext,
     FacilitatorUpdate,
     ReplyDelta,
@@ -23,36 +24,49 @@ from thinkhow.facilitation.types import (
 )
 from thinkhow.knowledge import Card, CurrentKnowledge
 from thinkhow.platform import llm as model
+from thinkhow.platform.research import Researcher
 
 LeadItem = ReplyDelta | FacilitatorUpdate | ResearchEvent | DeepProposed
-Item = ReplyDelta | FacilitatorUpdate | RoutingEvent | ResearchEvent | DeepProposed
+Item = ReplyDelta | FacilitatorUpdate | RoutingEvent | ResearchEvent | DeepProposed | DeepStarted
 Lead = Callable[[FacilitationContext, CurrentKnowledge, model.Llm], Iterator[LeadItem]]
 DONE_WHY = "картку пройдено"
 NOT_FIT_WHY = "картка не підходить"
 
 
 def converse(
-    ctx: FacilitationContext, knowledge: CurrentKnowledge, llm: model.Llm, lead: Lead
+    ctx: FacilitationContext,
+    knowledge: CurrentKnowledge,
+    llm: model.Llm,
+    lead: Lead,
+    researcher: Researcher | None = None,
 ) -> Iterator[Item]:
     """Flow: a deep research waiting for consent → its answer; otherwise the conversation
-    (deep-research-confirm-first): «yes» runs the shown research, a change shows a new plan, «no» and anything
-    else go on talking."""
+    (deep-research-confirm-first, deep-research-agent): «yes» starts the shown plan in Google, a change has
+    the agent refine it, «no» and anything else go on talking."""
     pending = ctx.pending_deep
-    if pending is None:
-        yield from _converse(ctx, knowledge, llm, lead)
+    if pending is None or researcher is None:  # no agent: a proposal left waiting is plain talk (Q10)
+        yield from _converse(replace(ctx, pending_deep=None), knowledge, llm, lead, researcher)
         return
     rev = knowledge.rev_pair()
     choice = consent(ctx, llm, rev)
     if choice == "yes":
-        yield from deep_agreed(pending, ctx, llm, rev)
+        yield from deep_agreed(pending, ctx, researcher)
     elif choice == "change":
-        yield from deep_changed(pending, ctx, llm, rev)
+        changed = list(deep_changed(pending, ctx, llm, researcher, rev))
+        yield from changed
+        if not changed:  # the agent unavailable: the proposal goes, the conversation goes on (Q16)
+            yield from _converse(replace(ctx, pending_deep=None), knowledge, llm, lead, researcher)
     else:
-        yield from _converse(replace(ctx, pending_deep=None, deep_off=choice == "no"), knowledge, llm, lead)
+        off = replace(ctx, pending_deep=None, deep_off=choice == "no")
+        yield from _converse(off, knowledge, llm, lead, researcher)
 
 
 def _converse(
-    ctx: FacilitationContext, knowledge: CurrentKnowledge, llm: model.Llm, lead: Lead
+    ctx: FacilitationContext,
+    knowledge: CurrentKnowledge,
+    llm: model.Llm,
+    lead: Lead,
+    researcher: Researcher | None = None,
 ) -> Iterator[Item]:
     """Flow: route when no card is chosen → the chosen card's lead → the end of the card before the update."""
     routing = ctx.routing or ()
@@ -61,9 +75,12 @@ def _converse(
         answer = route(ctx, knowledge, llm)
         decision = _decision(answer, ctx.turn_no, knowledge)
         yield RoutingEvent(decision)
-        if answer.action == "answer" and answer.deep_question is not None and not ctx.deep_off:
-            yield from deep_offer(answer.deep_question, ctx, llm, knowledge.rev_pair())
-            return
+        question = None if ctx.deep_off else answer.deep_question
+        if answer.action == "answer" and question is not None and researcher is not None:
+            offered = list(deep_offer(question, ctx, llm, knowledge.rev_pair(), researcher))
+            if offered:  # the agent unavailable → the fact answered at once (Q16)
+                yield from offered
+                return
         if answer.action == "answer":
             yield from answer_fact(ctx, knowledge, llm)
             return

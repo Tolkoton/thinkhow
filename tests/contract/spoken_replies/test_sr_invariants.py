@@ -2,8 +2,8 @@
 
 I1's oracle is `sr_oracle.py`: the strings of commit cefcb02, captured once, not rebuilt here from the same
 pieces the code uses. Domain: a card without and with «Метод», memory empty and not, language None / a listed
-one / a non-Latin one, `routed` both ways, every rule of the deep cycle; the router with two cards and
-one."""
+one / a non-Latin one, `routed` both ways, every rule of the deep cycle («Вступ», «Згода»); the router with
+two cards and one."""
 
 from dataclasses import replace
 from typing import Any

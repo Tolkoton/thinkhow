@@ -1,19 +1,17 @@
-"""Helpers for the deep-research-confirm-first contract tests (slice tester; from the contract, not the code).
+"""Helpers for the deep-research-confirm-first contract tests, rewritten to the deep-research-agent contract
+(supersede; slice tester; from the contracts, not the code).
 
-The sealed helpers of research-quick (`rq_fakes`: cards alpha/beta, knowledge, the topic, routing.json,
-research.json, map.json) and of fact-answer (`fa_fakes`: router answers, the fact answer) are reused as they
-are: their folders are put on `sys.path`.
+The consent cycle of deep-research-confirm-first stands (yes / change / no / other, «Згода»,
+deep_pending.json between answers, S6); what a proposal is and what «yes» does follow deep-research-agent: the
+plan is the agent's
+text (`Researcher.plan`), the proposal's sentences come from the «Вступ» call (`DeepIntro`), and «yes» starts
+the agent (`Researcher.start`) and answers with the `started` line.
 
-- `api(module, name)`: a name of the contract's Seam that the skeleton may not have yet, looked up when the
-  test runs (so a missing name fails the test in its body, not the whole file at import).
-- DcLlm: a fake `platform.llm.Llm`. `generate_json` answers by the schema it was given: `RouterAnswer`
-  from `router`, `DeepPlan` from `plans`, `DeepReport` from `reports`, the schema named `DeepConsent` from
-  `consents`, any other from `updates`; each planned raw JSON is validated by that schema (an invalid one is a
-  `ValidationError` inside the call); a planned exception is raised. `stream_json` yields the planned deltas,
-  then `Done(raw, usage, found)`. `search_text` answers by its prompt from `searches`. Every call is recorded
-  (thread-safe: the searches run in parallel). A call nobody planned raises `AssertionError`.
-- Scenario values written by hand: the research question, three plans (3, 2 and 4 sub-questions), the
-  proposals' texts as the contract builds them (written out, not computed), findings, sources, the report.
+The sealed helpers of research-quick (`rq_fakes`), fact-answer (`fa_fakes`) and deep-research-agent
+(`dra_fakes`: the model double `DraLlm`, the `Researcher` double `FakeResearcher`, `intro_raw`, `consent_raw`,
+`router_deep`, `card_raw`, `Stream`) are reused as they are: their folders are put on `sys.path`.
+Scenario values are written by hand: the research question, three agent plans, the proposals' texts as the
+contract builds them (written out, not computed).
 """
 
 from __future__ import annotations
@@ -21,54 +19,54 @@ from __future__ import annotations
 import importlib
 import json
 import sys
-import threading
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from functools import partial
 from pathlib import Path
 from typing import Any
 
-__all__ = ["fa", "rq"]
-
 HERE = Path(__file__).resolve().parent
-for sibling in ("research_quick", "fact_answer"):
-    path = str(HERE.parent / sibling)
-    if path not in sys.path:
-        sys.path.insert(0, path)
-
-from pydantic import BaseModel  # noqa: E402
+for sibling in ("research_quick", "fact_answer", "deep_research_agent"):
+    _path = str(HERE.parent / sibling)
+    if _path not in sys.path:
+        sys.path.insert(0, _path)
 
 from thinkhow.facilitation import respond  # noqa: E402
 from thinkhow.facilitation import types as ft  # noqa: E402
-from thinkhow.facilitation.route import RouterAnswer  # noqa: E402
 from thinkhow.facilitation.types import (  # noqa: E402
-    DeepPlan,
-    DeepReport,
     FacilitationContext,
     FacilitatorUpdate,
     MapItem,
     MapUpdate,
+    PendingDeep,
     ProblemMap,
     ReplyDelta,
     Turn,
 )
 from thinkhow.platform import llm as pl  # noqa: E402
+from thinkhow.platform.research import Planned  # noqa: E402
 from thinkhow.platform.storage import LocalStorage  # noqa: E402
 from thinkhow.workspace import Delta, TopicRef, open_topic, reply, retry  # noqa: E402
 from thinkhow.workspace.model import ReplyEvent  # noqa: E402
 
 fa: Any = importlib.import_module("fa_fakes")  # the sealed fact-answer helpers
 rq: Any = importlib.import_module("rq_fakes")  # the sealed research-quick helpers
+dra: Any = importlib.import_module("dra_fakes")  # the sealed deep-research-agent helpers
+
+DcLlm: Any = dra.DraLlm
+FakeResearcher: Any = dra.FakeResearcher
+Stream: Any = dra.Stream
+intro_raw: Any = dra.intro_raw
+consent_raw: Any = dra.consent_raw
+card_raw: Any = dra.card_raw
+
+__all__ = ["Planned", "dra", "fa", "ft", "rq"]
 
 
 def api(owner: Any, name: str) -> Any:
     """A name of the contract's Seam (of a module or a value), looked up when the test runs."""
     return getattr(owner, name)
-
-
-def pending(question: str, intro: str, questions: Sequence[str]) -> Any:
-    return api(ft, "PendingDeep")(question=question, intro=intro, questions=list(questions))
 
 
 def flat(text: str) -> str:
@@ -86,133 +84,81 @@ QUESTION_HEAD = "\n\n[Питання дослідження]\n"
 # --- a deep scenario, by hand ---------------------------------------------------------------------------
 
 DQ = "Як компанії Mittelstand купують консалтинг і де швидше перші гроші?"
-INTRO_1 = "Дослідю, як Mittelstand купує консалтинг, — близько двох хвилин. Запускати чи щось змінити?"
-INTRO_2 = "Дослідю конкурентів на ринку консалтингу Mittelstand — близько двох хвилин. Запускати?"
-INTRO_4 = "Дослідю чотири боки ринку консалтингу — близько двох хвилин. Запускати чи змінити?"
-QA = "Як Mittelstand обирає консультантів?"
-QB = "Скільки коштує проєкт консалтингу для Mittelstand?"
-QC = "Де консультанти знаходять перших клієнтів у Саксонії?"
-QD = "Хто головні конкуренти в консалтингу для Mittelstand?"
-QE = "Які консалтингові фірми працюють у Саксонії?"
-QF = "Які програми IHK оплачують консалтинг?"
-QG = "Як швидко Mittelstand платить консультантам?"
-QH = "Чим нові консультанти виграють перших клієнтів?"
-QI = "Скільки консультантів у Саксонії працюють самі?"
+INTRO_A = "Ось план, який склав агент дослідження. Запускати чи щось змінити?"
+INTRO_B = "Ось оновлений план агента: без цін, з конкурентами. Запускати?"
+INTRO_C = "Ось план агента про чотири боки ринку. Запускати чи змінити?"
+STARTED = "Дослідження запущено — можна писати далі; звіт з'явиться тут, щойно буде готовий."
+FAILED = "Не вдалося запустити дослідження; можна попросити пізніше."
 
-PLAN_1 = (QA, QB, QC)
-PLAN_2 = (QD, QE)
-PLAN_4 = (QF, QG, QH, QI)
+PLAN_A = (
+    "(1) Знайти, як Mittelstand обирає консультантів.\n(2) Знайти ціни проєктів.\n"
+    "(3) Знайти, де консультанти беруть перших клієнтів у Саксонії."
+)
+PLAN_B = "(1) Знайти головних конкурентів.\n(2) Знайти консалтингові фірми Саксонії."
+PLAN_C = (
+    "(1) Знайти програми IHK.\n(2) Знайти строки оплати.\n(3) Знайти, чим виграють перших клієнтів.\n"
+    "(4) Знайти, скільки консультантів працюють самі."
+)
+ID_A, ID_B, ID_C = "v1_plan_A", "v1_plan_B", "v1_plan_C"
+RESEARCH_1 = "v1_research_1"
 
-# proposal_text = intro + "\n\n" + question + "\n" + the lines "- <sub-question>" — written out by hand
-PROPOSAL_1 = (
-    "Дослідю, як Mittelstand купує консалтинг, — близько двох хвилин. Запускати чи щось змінити?\n\n"
+# proposal_text = intro + "\n\n" + question + "\n" + plan — written out by hand
+PROPOSAL_A = (
+    "Ось план, який склав агент дослідження. Запускати чи щось змінити?\n\n"
     "Як компанії Mittelstand купують консалтинг і де швидше перші гроші?\n"
-    "- Як Mittelstand обирає консультантів?\n"
-    "- Скільки коштує проєкт консалтингу для Mittelstand?\n"
-    "- Де консультанти знаходять перших клієнтів у Саксонії?"
+    "(1) Знайти, як Mittelstand обирає консультантів.\n(2) Знайти ціни проєктів.\n"
+    "(3) Знайти, де консультанти беруть перших клієнтів у Саксонії."
 )
-PROPOSAL_2 = (
-    "Дослідю конкурентів на ринку консалтингу Mittelstand — близько двох хвилин. Запускати?\n\n"
+PROPOSAL_B = (
+    "Ось оновлений план агента: без цін, з конкурентами. Запускати?\n\n"
     "Як компанії Mittelstand купують консалтинг і де швидше перші гроші?\n"
-    "- Хто головні конкуренти в консалтингу для Mittelstand?\n"
-    "- Які консалтингові фірми працюють у Саксонії?"
+    "(1) Знайти головних конкурентів.\n(2) Знайти консалтингові фірми Саксонії."
 )
-PROPOSAL_4 = (
-    "Дослідю чотири боки ринку консалтингу — близько двох хвилин. Запускати чи змінити?\n\n"
+PROPOSAL_C = (
+    "Ось план агента про чотири боки ринку. Запускати чи змінити?\n\n"
     "Як компанії Mittelstand купують консалтинг і де швидше перші гроші?\n"
-    "- Які програми IHK оплачують консалтинг?\n"
-    "- Як швидко Mittelstand платить консультантам?\n"
-    "- Чим нові консультанти виграють перших клієнтів?\n"
-    "- Скільки консультантів у Саксонії працюють самі?"
-)
-STEPS_1 = "- Як Mittelstand обирає консультантів?\n- Скільки коштує проєкт консалтингу для Mittelstand?\n" + (
-    "- Де консультанти знаходять перших клієнтів у Саксонії?"
-)
-STEPS_2 = (
-    "- Хто головні конкуренти в консалтингу для Mittelstand?\n- Які консалтингові фірми працюють у Саксонії?"
-)
-STEPS_4 = (
-    "- Які програми IHK оплачують консалтинг?\n- Як швидко Mittelstand платить консультантам?\n"
-    "- Чим нові консультанти виграють перших клієнтів?\n- Скільки консультантів у Саксонії працюють самі?"
+    "(1) Знайти програми IHK.\n(2) Знайти строки оплати.\n(3) Знайти, чим виграють перших клієнтів.\n"
+    "(4) Знайти, скільки консультантів працюють самі."
 )
 
-FILE_1 = {"question": DQ, "intro": INTRO_1, "questions": list(PLAN_1)}
-FILE_2 = {"question": DQ, "intro": INTRO_2, "questions": list(PLAN_2)}
-FILE_4 = {"question": DQ, "intro": INTRO_4, "questions": list(PLAN_4)}
+INTRO_RAW_A = intro_raw(INTRO_A, STARTED, FAILED)
+INTRO_RAW_B = intro_raw(INTRO_B, STARTED, FAILED)
+INTRO_RAW_C = intro_raw(INTRO_C, STARTED, FAILED)
+
+
+def pending(
+    plan_id: str = ID_A,
+    plan: str = PLAN_A,
+    intro: str = INTRO_A,
+    question: str = DQ,
+    deepest: bool = False,
+) -> PendingDeep:
+    return PendingDeep(
+        question=question,
+        intro=intro,
+        plan=plan,
+        plan_id=plan_id,
+        deepest=deepest,
+        started=STARTED,
+        failed=FAILED,
+    )
+
+
+PENDING_A = pending()
+PENDING_B = pending(ID_B, PLAN_B, INTRO_B)
+PENDING_C = pending(ID_C, PLAN_C, INTRO_C)
 
 CHANGE = "Не треба про ціни, додай, хто конкуренти."
-
-REPORT = (
-    "Mittelstand здебільшого бере консультантів за рекомендацією (62%), проєкт коштує 8–25 тис. євро, "
-    "а перші клієнти приходять через IHK. Що з цього для вас важливо далі?"
-)
-FACT_1 = "62% фірм Mittelstand беруть консультанта за рекомендацією."
-FACT_2 = "Проєкт консалтингу для Mittelstand коштує 8 000–25 000 євро."
-
-
-def _found(query: str, title: str, url: str) -> pl.Found:
-    return pl.Found((query,), (pl.Source(title, url),), None)
-
-
-SEARCHES: dict[str, tuple[str, pl.Found | None]] = {
-    QA: (
-        "ЗНАХІДКА-А: 62% беруть за рекомендацією.",
-        _found("Mittelstand Berater Auswahl", "Studie A", "https://a.example/a"),
-    ),
-    QB: ("ЗНАХІДКА-Б: 8 000–25 000 євро.", _found("Beratung Kosten", "Markt B", "https://b.example/b")),
-    QC: ("ЗНАХІДКА-В: через IHK.", _found("Berater erste Kunden", "IHK C", "https://c.example/c")),
-    QD: (
-        "ЗНАХІДКА-Г: три великі фірми.",
-        _found("Beratung Wettbewerb", "Wettbewerb D", "https://d.example/d"),
-    ),
-    QE: (
-        "ЗНАХІДКА-Ґ: сорок фірм у Саксонії.",
-        _found("Beratung Sachsen", "Sachsen E", "https://e.example/e"),
-    ),
-    QF: ("ЗНАХІДКА-Д: go-digital до 50%.", _found("go-digital", "Förder F", "https://f.example/f")),
-    QG: ("ЗНАХІДКА-Е: 30 днів.", _found("Zahlungsziel Beratung", "Zahlung G", "https://g.example/g")),
-    QH: ("ЗНАХІДКА-Є: рекомендації.", _found("erste Kunden Berater", "Kunden H", "https://h.example/h")),
-    QI: ("ЗНАХІДКА-Ж: 60% самі.", _found("Solo Berater Sachsen", "Solo I", "https://i.example/i")),
-}
-SOURCES_LINE_1 = "\n\nДжерела: [Studie A](https://a.example/a), [Markt B](https://b.example/b), [IHK C](https://c.example/c)"
-SOURCES_1 = [
-    {"title": "Studie A", "url": "https://a.example/a"},
-    {"title": "Markt B", "url": "https://b.example/b"},
-    {"title": "IHK C", "url": "https://c.example/c"},
-]
-QUERIES_1 = {"Mittelstand Berater Auswahl", "Beratung Kosten", "Berater erste Kunden"}
 
 CARD_REPLY = "Звучить як питання ринку — його можна дослідити глибше, якщо захочете."
 CARD_PLAIN = "Добре, тоді далі без дослідження. Що для вас тут найважливіше?"
 ASK_REPLY = "Про що саме ви хочете поговорити далі?"
-ROUTER_REPLY = "РОУТЕР-КАЖЕ: це текст роутера, якого людина не бачить."
-
-
-def is_report(text: str, steps: str, tail: str) -> bool:
-    """The text after «yes»: first the lines of the sub-questions, then the report with its sources line at
-    the end; only white space between them."""
-    return text.startswith(steps) and text.endswith(tail) and text[len(steps) : -len(tail)].strip() == ""
-
-
-def plan_raw(intro: str, questions: Sequence[str]) -> str:
-    return json.dumps({"intro": intro, "questions": list(questions)}, ensure_ascii=False)
-
-
-PLAN_RAW_1 = plan_raw(INTRO_1, PLAN_1)
-PLAN_RAW_2 = plan_raw(INTRO_2, PLAN_2)
-PLAN_RAW_4 = plan_raw(INTRO_4, PLAN_4)
-INVALID_PLAN = json.dumps({"intro": INTRO_1}, ensure_ascii=False)
-REPORT_RAW = json.dumps({"report": REPORT, "facts": [FACT_1, FACT_2]}, ensure_ascii=False)
-
-
-def consent_raw(answer: str) -> str:
-    return json.dumps({"answer": answer})
+REV = pl.KnowledgeRev(rev=3, n=7)
 
 
 def router_deep(question: str = DQ) -> str:
-    doc = json.loads(fa.router_raw("answer", reply=ROUTER_REPLY))
-    doc["deep_question"] = question
-    return json.dumps(doc, ensure_ascii=False)
+    raw: str = dra.router_deep(question)
+    return raw
 
 
 def router_ask(text: str = ASK_REPLY) -> str:
@@ -220,125 +166,14 @@ def router_ask(text: str = ASK_REPLY) -> str:
     return raw
 
 
-def card_raw(reply_text: str, phase: str = "a_one", deep_question: str | None = None) -> str:
-    return json.dumps(
-        {
-            "reply": reply_text,
-            "current_phase_id": phase,
-            "phase_exit_met": False,
-            "map_updates": [],
-            "deep_question": deep_question,
-        },
-        ensure_ascii=False,
-    )
+def planned(*plans: tuple[str, str]) -> Any:
+    """A `Researcher` double whose `plan` gives these (id, text) in order; nothing else is planned."""
+    return FakeResearcher(plans=[Planned(i, t) for i, t in plans])
 
 
-# --- the model double ------------------------------------------------------------------------------------
-
-USAGE = pl.Usage(prompt_tokens=10, output_tokens=5, thought_tokens=0)
-REV = pl.KnowledgeRev(rev=3, n=7)
-Planned = str | BaseException
-SearchPlan = tuple[str, pl.Found | None] | BaseException
-
-
-@dataclass
-class Stream:
-    deltas: list[str]
-    raw: str
-    found: pl.Found | None = None
-
-
-@dataclass
-class Call:
-    kind: str  # stream, router, plan, report, consent, update, search
-    system: str
-    contents: list[pl.Turn]
-    prompt: str | None = None
-
-    @property
-    def text(self) -> str:
-        return "\n".join(t.text for t in self.contents)
-
-
-def _kind(schema: Any) -> str:
-    if isinstance(schema, type) and issubclass(schema, RouterAnswer):
-        return "router"
-    if isinstance(schema, type) and issubclass(schema, DeepPlan):
-        return "plan"
-    if isinstance(schema, type) and issubclass(schema, DeepReport):
-        return "report"
-    if isinstance(schema, type) and any(c.__name__ == "DeepConsent" for c in schema.__mro__):
-        return "consent"
-    return "update"
-
-
-@dataclass
-class DcLlm:
-    router: list[Planned] = field(default_factory=list)
-    plans: list[Planned] = field(default_factory=list)
-    reports: list[Planned] = field(default_factory=list)
-    consents: list[Planned] = field(default_factory=list)
-    updates: list[Planned] = field(default_factory=list)
-    streams: list[Stream | BaseException] = field(default_factory=list)
-    searches: Mapping[str, SearchPlan] = field(default_factory=lambda: dict(SEARCHES))
-    calls: list[Call] = field(default_factory=list)
-    lock: threading.Lock = field(default_factory=threading.Lock)
-
-    def of(self, kind: str) -> list[Call]:
-        with self.lock:
-            return [c for c in self.calls if c.kind == kind]
-
-    def prompts(self) -> list[str]:
-        return [str(c.prompt) for c in self.of("search")]
-
-    def _record(self, call: Call) -> None:
-        with self.lock:
-            self.calls.append(call)
-
-    def stream_json(
-        self, system: str, contents: Sequence[pl.Turn], schema: type[BaseModel], rev: pl.KnowledgeRev | None
-    ) -> Iterator[pl.ReplyDelta | pl.Done]:
-        self._record(Call("stream", system, list(contents)))
-        if not self.streams:
-            raise AssertionError("stream_json was called more times than the scenario planned")
-        return self._stream(self.streams.pop(0))
-
-    def _stream(self, plan: Stream | BaseException) -> Iterator[pl.ReplyDelta | pl.Done]:
-        if isinstance(plan, BaseException):
-            raise plan
-        for d in plan.deltas:
-            yield pl.ReplyDelta(text=d)
-        yield pl.Done(plan.raw, USAGE, plan.found)
-
-    def generate_json(
-        self, system: str, contents: Sequence[pl.Turn], schema: type[Any], rev: pl.KnowledgeRev | None
-    ) -> Any:
-        kind = _kind(schema)
-        self._record(Call(kind, system, list(contents)))
-        queue = {
-            "router": self.router,
-            "plan": self.plans,
-            "report": self.reports,
-            "consent": self.consents,
-            "update": self.updates,
-        }[kind]
-        if not queue:
-            raise AssertionError(f"generate_json ({kind}) was called and the scenario planned no such call")
-        planned = queue.pop(0)
-        if isinstance(planned, BaseException):
-            raise planned
-        return schema.model_validate_json(planned)
-
-    def search_text(
-        self, system: str, prompt: str, rev: pl.KnowledgeRev | None
-    ) -> tuple[str, pl.Found | None]:
-        self._record(Call("search", system, [], prompt))
-        if prompt not in self.searches:
-            raise AssertionError(f"search_text with a prompt the scenario did not plan: {prompt!r}")
-        plan = self.searches[prompt]
-        if isinstance(plan, BaseException):
-            raise plan
-        return plan
+def starting(*ids: str) -> Any:
+    """A `Researcher` double whose `start` gives these ids in order; `plan` is not planned."""
+    return FakeResearcher(starts=list(ids))
 
 
 # --- contexts for the unit tests ----------------------------------------------------------------------
@@ -390,8 +225,8 @@ def new_topic(tmp_path: Path, card: str | None = None) -> TopicRef:
     return ref
 
 
-def fac(llm: DcLlm) -> Any:
-    return partial(respond, knowledge=rq.knowledge(), llm=llm)
+def fac(llm: Any, researcher: Any) -> Any:
+    return partial(respond, knowledge=rq.knowledge(), llm=llm, researcher=researcher)
 
 
 def say(
@@ -414,9 +249,20 @@ def raw_file(tmp_path: Path, ref: TopicRef, name: str) -> bytes | None:
     return store_at(tmp_path).read("users", rq.topic_path(ref, name))
 
 
-def pending_file(tmp_path: Path, ref: TopicRef) -> Any:
+def pending_file(tmp_path: Path, ref: TopicRef) -> tuple[int, PendingDeep] | None:
+    """deep_pending.json as (turn, the PendingDeep it holds), or None when there is no file."""
     data = raw_file(tmp_path, ref, "deep_pending.json")
-    return None if data is None else json.loads(data)
+    if data is None:
+        return None
+    doc = json.loads(data)
+    return doc["turn"], PendingDeep.model_validate(doc["pending"])
+
+
+def running_ids(tmp_path: Path, ref: TopicRef) -> list[str] | None:
+    data = raw_file(tmp_path, ref, "deep_running.json")
+    if data is None:
+        return None
+    return [r["id"] for r in json.loads(data)["researches"]]
 
 
 def put_pending_raw(tmp_path: Path, ref: TopicRef, data: bytes) -> None:
@@ -427,17 +273,32 @@ def routing_raw(tmp_path: Path, ref: TopicRef) -> bytes | None:
     return raw_file(tmp_path, ref, "routing.json")
 
 
-def propose_on_router(tmp_path: Path, ref: TopicRef, plan: str = PLAN_RAW_1, at: datetime = T0) -> DcLlm:
-    """One answer: the router decides to research deep, the system shows the proposal."""
-    llm = DcLlm(router=[router_deep()], plans=[plan])
-    got, _ = say(tmp_path, fac(llm), ref, "Досліди глибоко, як Mittelstand купує консалтинг.", at)
+def propose_on_router(
+    tmp_path: Path,
+    ref: TopicRef,
+    intro: str = INTRO_RAW_A,
+    plan: tuple[str, str] = (ID_A, PLAN_A),
+    at: datetime = T0,
+) -> tuple[Any, Any]:
+    """One answer: the router decides to research deep, the system shows the agent's plan for consent."""
+    llm = DcLlm(router=[router_deep()], intros=[intro])
+    researcher = planned(plan)
+    got, _ = say(tmp_path, fac(llm, researcher), ref, "Досліди глибоко, як Mittelstand купує консалтинг.", at)
     assert type(got[-1]).__name__ == "Answered", got[-1]
-    return llm
+    return llm, researcher
 
 
-def agree_llm(**kwargs: Any) -> DcLlm:
-    """«так»: the consent call says yes, then the searches and the report; no plan is planned."""
-    return DcLlm(consents=[consent_raw("yes")], reports=[REPORT_RAW], **kwargs)
+def propose_under_card(tmp_path: Path, ref: TopicRef) -> tuple[Any, Any]:
+    llm = DcLlm(streams=[Stream([CARD_REPLY], card_raw(CARD_REPLY, "a_one", DQ))], intros=[INTRO_RAW_A])
+    researcher = planned((ID_A, PLAN_A))
+    got, _ = say(tmp_path, fac(llm, researcher), ref, "Хочу продавати консалтинг. Досліди ринок глибоко.")
+    assert type(got[-1]).__name__ == "Answered", got[-1]
+    return llm, researcher
+
+
+def agree_llm(**kwargs: Any) -> Any:
+    """«так»: the consent call says yes; nothing else of the model is planned."""
+    return DcLlm(consents=[consent_raw("yes")], **kwargs)
 
 
 STEP = "Поговорити з трьома клієнтами"

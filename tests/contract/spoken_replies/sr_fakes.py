@@ -104,7 +104,7 @@ def knowledge(
 
 
 KNOWLEDGES: dict[str, tuple[Card, ...]] = {"both": (ALPHA, BETA), "beta": (BETA,)}
-DEEP_RULES = ("План", "Пошук", "Звіт")
+DEEP_RULES = ("Вступ", "Згода")
 
 
 # --- keys of the oracle -------------------------------------------------------------------------

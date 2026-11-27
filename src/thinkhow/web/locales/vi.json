@@ -90,5 +90,8 @@
   "step_no_answer": "không trả lời",
   "clearer_yes": "đã rõ hơn",
   "clearer_partly": "rõ hơn một chút",
-  "clearer_no": "không rõ hơn"
+  "clearer_no": "không rõ hơn",
+  "deep_running": "Nghiên cứu đang được thực hiện — bạn có thể tiếp tục viết hoặc rời đi; báo cáo sẽ hiện ở đây ngay khi sẵn sàng.",
+  "deep_broken": "Không thể hoàn tất nghiên cứu chuyên sâu. Bạn có thể yêu cầu lại.",
+  "deep_expired": "Kết quả nghiên cứu không còn nữa: Google chỉ lưu nó trong 7 ngày, và chủ đề không được mở trong thời gian đó. Bạn có thể yêu cầu lại."
 }

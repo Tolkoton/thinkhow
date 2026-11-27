@@ -90,5 +90,8 @@
   "step_no_answer": "bez odgovora",
   "clearer_yes": "jasnije je",
   "clearer_partly": "malo jasnije",
-  "clearer_no": "nije jasnije"
+  "clearer_no": "nije jasnije",
+  "deep_running": "Istraživanje je u toku — možete nastaviti pisati ili otići; izvještaj će se pojaviti ovdje čim bude spreman.",
+  "deep_broken": "Dubinsko istraživanje nije moglo biti završeno. Možete ga ponovo zatražiti.",
+  "deep_expired": "Rezultat istraživanja više nije dostupan: Google ga čuva 7 dana, a tema u tom periodu nije otvorena. Možete ga ponovo zatražiti."
 }

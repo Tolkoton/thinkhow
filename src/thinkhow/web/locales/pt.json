@@ -90,5 +90,8 @@
   "step_no_answer": "sem resposta",
   "clearer_yes": "ficou mais claro",
   "clearer_partly": "um pouco mais claro",
-  "clearer_no": "não ficou mais claro"
+  "clearer_no": "não ficou mais claro",
+  "deep_running": "A pesquisa está em andamento — você pode continuar escrevendo ou sair; o relatório vai aparecer aqui assim que estiver pronto.",
+  "deep_broken": "Não foi possível concluir a pesquisa aprofundada. Você pode pedi-la de novo.",
+  "deep_expired": "O resultado da pesquisa não está mais disponível: o Google o guarda por 7 dias, e o tema não foi aberto nesse período. Você pode pedi-la de novo."
 }

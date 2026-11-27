@@ -1,9 +1,10 @@
 """The values facilitation exchanges with workspace and web (M3 A1). Plain values only:
 this module imports neither thinkhow.knowledge nor thinkhow.platform (skel-facilitation Q6)."""
 
+import re
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field
-from typing import Annotated, ClassVar, Literal
+from typing import ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -85,31 +86,32 @@ class FactUpdate(_Frozen):
     map_updates: list[MapUpdate]
 
 
-class DeepPlan(_Frozen):
-    """The deep cycle's plan: one line to the person, then 2–4 sub-questions to search; on a change, the
-    research question rewritten (deep-change-question)."""
+class DeepIntro(_Frozen):
+    """Our own call beside the agent's plan (deep-research-agent Q4): the sentence to the person, the line
+    shown once the research started, the sentence if it could not start, whether the person asked for the
+    deepest research; on a change, the research question rewritten."""
 
-    llm_timeout_s: ClassVar[float] = 60.0  # measured 7.7–16.4 s; a hung call waited 300 s (bug 003)
+    llm_timeout_s: ClassVar[float] = 60.0
 
     intro: str = Field(min_length=1)
-    questions: list[Annotated[str, Field(min_length=1)]] = Field(min_length=2, max_length=4)
-    question: str | None = None  # the research question rewritten with the person's change; only on a change
-
-
-class DeepReport(_Frozen):
-    """The deep cycle's report to the person and the facts it found (the code makes them map items)."""
-
-    report: str = Field(min_length=1)
-    facts: list[str]
+    started: str = Field(min_length=1)
+    failed: str = Field(min_length=1)
+    deepest: bool
+    question: str | None = None
 
 
 class PendingDeep(_Frozen):
     """A deep research shown to the person and waiting for their consent: the research question, the sentence
-    to them and the sub-questions that go to the search word for word (deep-research-confirm-first)."""
+    to them, the agent's plan and its interaction id, whether the deepest agent runs it, the line shown once
+    it started and the sentence if it could not (deep-research-agent)."""
 
     question: str = Field(min_length=1)
     intro: str = Field(min_length=1)
-    questions: list[Annotated[str, Field(min_length=1)]] = Field(min_length=2, max_length=4)
+    plan: str = Field(min_length=1)
+    plan_id: str = Field(min_length=1)
+    deepest: bool = False
+    started: str = Field(min_length=1)
+    failed: str = Field(min_length=1)
 
 
 class DeepConsent(_Frozen):
@@ -125,6 +127,15 @@ class DeepProposed:
     """This answer leaves a proposal of deep research waiting for the person's consent."""
 
     pending: PendingDeep
+
+
+@dataclass(frozen=True)
+class DeepStarted:
+    """This answer started a deep research in Google: workspace records its id (deep-research-agent Q17)."""
+
+    research_id: str
+    question: str
+    deepest: bool
 
 
 class Profile(_Frozen):
@@ -207,6 +218,28 @@ class ResearchEvent:
     report: str | None = None
 
 
+@dataclass(frozen=True)
+class DeepRunning:
+    pass
+
+
+@dataclass(frozen=True)
+class DeepReady:
+    text: str
+    sources: tuple[Source, ...]
+
+
+@dataclass(frozen=True)
+class DeepBroken:
+    reason: str
+
+
+Collect = Callable[[str], DeepRunning | DeepReady | DeepBroken]
+
+# A Markdown link `[title](http…)`: what the page shows as a link and what a deep report's sources are.
+LINK = re.compile(r"\[([^\[\]]+)\]\((https?://[^\s()\"<>]+)\)")
+
+
 def clean_question(question: str | None) -> str | None:
     """A deep question trimmed; an empty or blank one is none (research-deep)."""
     text = (question or "").strip()
@@ -236,7 +269,7 @@ class FacilitationContext:
 
 Facilitate = Callable[
     [FacilitationContext],
-    Iterator[ReplyDelta | FacilitatorUpdate | RoutingEvent | ResearchEvent | DeepProposed],
+    Iterator[ReplyDelta | FacilitatorUpdate | RoutingEvent | ResearchEvent | DeepProposed | DeepStarted],
 ]
 
 

@@ -2,10 +2,15 @@
 from `.engine/architecture/feature/research-in-conversation.md` and the public signatures, not the bodies.
 
 The sealed helpers of the block's slices are reused as they are (their folders are put on `sys.path`):
-`rdp_fakes` (research-deep: `DeepLlm`, the deep scenario; it re-exports `rq` and `fa`) and `skelweb_fakes`
-(the web app's identity, settings, SSE reader and page parser).
+`rdp_fakes` (research-deep: `DeepLlm`, the deep scenario, the agent double; it re-exports `rq` and `fa`) and
+`skelweb_fakes` (the web app's identity, settings, SSE reader and page parser).
 
-- facilitate: the product's composition of `Facilitate` — `respond` with a knowledge and a model.
+Superseded in part by deep-research-agent: «yes» starts the agent's research and the report comes later
+through `deliver_research`, as its own model turn, collected with `deep.collect` over the researcher.
+
+- facilitate: the product's composition of `Facilitate` — `respond` with knowledge, a model, a researcher.
+- ReadyAgent / ready_agent: the research-deep agent double whose `state` is `Ready(rdp.REPORT)`.
+- deliver: `deliver_research` over `deep.collect` of that researcher.
 - say: one turn of the person through `workspace.reply`; the events and the text shown live.
 - web_app: the real `create_app(Deps(...))` over a local folder, with the given facilitate.
 - TwoArgLlm: an `Llm` written the way the sealed fakes are — `Done(raw, usage)` with two arguments and no
@@ -18,7 +23,7 @@ import importlib
 import sys
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -34,15 +39,16 @@ sw: Any = importlib.import_module("skelweb_fakes")
 from fastapi.testclient import TestClient  # noqa: E402
 from pydantic import BaseModel  # noqa: E402
 
-from thinkhow.facilitation import respond  # noqa: E402
+from thinkhow.facilitation import deep, respond  # noqa: E402
 from thinkhow.facilitation.types import Facilitate  # noqa: E402
 from thinkhow.knowledge import CurrentKnowledge  # noqa: E402
 from thinkhow.platform import llm as pl  # noqa: E402
 from thinkhow.platform.identity import IapIdentity  # noqa: E402
+from thinkhow.platform.research import Planned, Ready, Researcher  # noqa: E402
 from thinkhow.platform.speech import ScriptedSpeech  # noqa: E402
 from thinkhow.platform.storage import LocalStorage  # noqa: E402
 from thinkhow.web.server import Deps, create_app  # noqa: E402
-from thinkhow.workspace import Delta, TopicRef, open_topic, reply  # noqa: E402
+from thinkhow.workspace import Delivery, Delta, TopicRef, deliver_research, open_topic, reply  # noqa: E402
 
 __all__ = [
     "rdp",
@@ -51,9 +57,13 @@ __all__ = [
     "fa",
     "ALICE",
     "T0",
+    "LATER",
+    "ReadyAgent",
     "TwoArgLlm",
     "WebApp",
+    "deliver",
     "facilitate",
+    "ready_agent",
     "last_model_text",
     "say",
     "web_app",
@@ -63,10 +73,65 @@ rq = rdp.rq
 fa = rdp.fa
 ALICE = rq.ALICE  # the same person id as skelweb_fakes.ALICE ("alice-1"), so H_ALICE logs her in
 T0 = rq.T0
+LATER = T0 + timedelta(minutes=10)
 
 
-def facilitate(llm: Any, knowledge: CurrentKnowledge | None = None) -> Facilitate:
-    return partial(respond, knowledge=knowledge if knowledge is not None else rq.knowledge(), llm=llm)
+def facilitate(
+    llm: Any, knowledge: CurrentKnowledge | None = None, researcher: Researcher | None = None
+) -> Facilitate:
+    return partial(
+        respond,
+        knowledge=knowledge if knowledge is not None else rq.knowledge(),
+        llm=llm,
+        researcher=researcher,
+    )
+
+
+@dataclass
+class ReadyAgent:
+    """The agent of the research-deep scenario (`rdp.AgentDouble` answers `plan` and `start`); its research is
+    ready with `rdp.REPORT`."""
+
+    inner: Any = field(
+        default_factory=lambda: rdp.AgentDouble(
+            plans=[Planned(rdp.PLAN_ID, rdp.PLAN)], starts=[rdp.RESEARCH_ID]
+        )
+    )
+    states: list[str] = field(default_factory=list)
+
+    def of(self, name: str) -> list[tuple[Any, ...]]:
+        if name == "state":
+            return [(i,) for i in self.states]
+        got: list[tuple[Any, ...]] = self.inner.of(name)
+        return got
+
+    def plan(self, brief: str, previous: str | None) -> Planned:
+        got: Planned = self.inner.plan(brief, previous)
+        return got
+
+    def start(self, plan_id: str, plan: str, brief: str, deepest: bool) -> str:
+        got: str = self.inner.start(plan_id, plan, brief, deepest)
+        return got
+
+    def state(self, research_id: str) -> Ready:
+        self.states.append(research_id)
+        return Ready(rdp.REPORT)
+
+
+def ready_agent() -> ReadyAgent:
+    return ReadyAgent()
+
+
+def deliver(store: LocalStorage, researcher: Researcher, ref: TopicRef, now: datetime = LATER) -> Delivery:
+    return deliver_research(
+        store,
+        partial(deep.collect, researcher),
+        ALICE,
+        ref,
+        now,
+        "ДОСЛІДЖЕННЯ-НЕ-ВДАЛОСЯ",
+        "ДОСЛІДЖЕННЯ-ЗАСТАРІЛО",
+    )
 
 
 def say(

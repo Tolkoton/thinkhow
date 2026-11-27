@@ -624,3 +624,23 @@
 - Sealed tests: none changed (contract Q5)
 - Live: `scripts/live_deep_confirm.py` → `.engine/artifacts/754/live-deep-confirm.txt` (change: the question line
   rewritten without «оренд», equal to `deep_pending.json`; yes/no as in 747)
+
+## Slice deep-research-agent — task 314 (DONE 2026-11-27)
+
+- Contract: `.engine/slices/deep-research-agent.md` (sealed, re-sealed on the owner's «так» 2026-11-27; tester's 73
+  contract tests `tests/contract/deep_research_agent/`, incl. JS `dra_watch.test.mjs`)
+- Modules: `platform/research.py` (new) — `Researcher` port, `GeminiResearcher` (Interactions API: plan polled up to
+  `plan_timeout_s`, `start` without waiting, `state` one `get`, exhaustive statuses, 404 → `not_found`, links resolved
+  in parallel, `deep_research_finished` log line), `ScriptedResearcher`, `make_researcher`; `platform/config.py` —
+  `gemini_api_key`; `facilitation/types.py` — `DeepIntro`, new `PendingDeep`, `DeepStarted`, `DeepRunning/Ready/Broken`,
+  `Collect`, `LINK`; `facilitation/deep.py` — `propose` («Вступ» call beside the agent's plan), `brief`, `deep_agreed`
+  (start → `started` line), `deep_changed` (agent refines its plan), `collect`; the search cycle removed;
+  `facilitation/converse.py` — no researcher / agent unavailable fallbacks (Q10, Q16); `workspace/topics.py` —
+  `deep_running.json` written the moment `DeepStarted` streams (Q17), stale `deep_pending.json` (Q13),
+  `deliver_research` (two reads, merge of the running list); `web` — `Deps.collect`, `GET …/research`, `#researching`,
+  `createResearchWatch`, 3 words in every catalog
+- Superseded sealed tests: research-deep, deep-research-confirm-first, deep-change-question, research-live,
+  spoken-replies, skel-guards-deploy (one assertion); notes-readers needed none
+- Live: `scripts/live_deep_research.py` (+ `scripts/live_deep_app.py`) → `.engine/artifacts/314/live-deep-research.txt`
+  (all steps PASS, exit 0; standard ≈ $2.36–3.91, Max ≈ $4.74–7.32);
+  `scripts/live_deep_confirm.py` removed

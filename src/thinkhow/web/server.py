@@ -26,6 +26,7 @@ from fastapi.templating import Jinja2Templates
 from thinkhow import knowledge, workspace
 from thinkhow.access import CurrentUser, current_user
 from thinkhow.facilitation import Facilitate
+from thinkhow.facilitation.types import Collect
 from thinkhow.knowledge import Card
 from thinkhow.platform import log
 from thinkhow.platform.config import Settings
@@ -65,6 +66,7 @@ class Deps:
     tts: Tts = field(default_factory=ScriptedTts)
     cards: Mapping[str, Card] = field(default_factory=dict)
     recognize: workspace.Recognize | None = None  # the result of a step from the answer (learning-loop S6)
+    collect: Collect | None = None  # the state of a deep research in Google; None: no deep research (Q10)
 
 
 def create_app(deps: Deps) -> FastAPI:
@@ -123,6 +125,25 @@ def _routes(app: FastAPI, deps: Deps) -> None:
         context["marks"] = marks(view.routing, deps.cards, words)
         context["js_text"] = {key[3:]: text for key, text in words.items() if key.startswith("js_")}
         return _page(request, "topic.html", context, name)
+
+    @app.get("/topics/{uid}/{topic_id}/research")
+    def research(request: Request, user: User, uid: str, topic_id: str) -> Response:
+        """The topic's finished deep researches delivered (deep-research-agent Q14): the one writer on a GET,
+        safe behind IAP; its one caller is the page's watch."""
+        if deps.collect is None:
+            return JSONResponse({"running": False, "delivered": 0})
+        words = _words(deps, request)
+        ref = workspace.TopicRef(uid, topic_id)
+        done = workspace.deliver_research(
+            deps.storage,
+            deps.collect,
+            user,
+            ref,
+            deps.now(),
+            broken_text=words["deep_broken"],
+            expired_text=words["deep_expired"],
+        )
+        return JSONResponse({"running": done.running, "delivered": done.delivered})
 
     @app.post("/topics/{uid}/{topic_id}/reply")
     def reply(

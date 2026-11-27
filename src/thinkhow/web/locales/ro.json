@@ -90,5 +90,8 @@
   "step_no_answer": "fără răspuns",
   "clearer_yes": "a devenit mai clar",
   "clearer_partly": "puțin mai clar",
-  "clearer_no": "nu a devenit mai clar"
+  "clearer_no": "nu a devenit mai clar",
+  "deep_running": "Cercetarea este în curs — puteți continua să scrieți sau puteți pleca; raportul va apărea aici imediat ce este gata.",
+  "deep_broken": "Cercetarea aprofundată nu a putut fi finalizată. O puteți cere din nou.",
+  "deep_expired": "Rezultatul cercetării nu mai este disponibil: Google îl păstrează 7 zile, iar subiectul nu a fost deschis în acest timp. O puteți cere din nou."
 }

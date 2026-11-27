@@ -12,11 +12,11 @@ import httpx
 import pytest
 from google.genai import types
 
-from thinkhow.facilitation.types import DeepPlan, StepOutcome
+from thinkhow.facilitation.types import DeepIntro, StepOutcome
 from thinkhow.platform.llm import Turn, VertexLlm
 
 TURNS = [Turn("user", "питання")]
-PLAN = '{"intro": "Шукаю.", "questions": ["перше питання", "друге питання"]}'
+PLAN = '{"intro": "Ось план.", "started": "Запущено.", "failed": "Не вдалося.", "deepest": false}'
 STEP = '{"answered": true, "outcome": "worked", "clearer": "yes", "said": "вийшло"}'
 
 
@@ -62,9 +62,9 @@ def test_a_stream_logs_its_schema_as_the_kind_and_the_time_to_its_first_chunk(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     client = TimedGemini(PLAN, think_s=37.25)
-    list(llm(client).stream_json("sys", TURNS, DeepPlan, None))
+    list(llm(client).stream_json("sys", TURNS, DeepIntro, None))
     [line] = calls(capsys)
-    assert line["kind"] == "DeepPlan"
+    assert line["kind"] == "DeepIntro"
     assert line["first_chunk_ms"] == 37250
     assert line["latency_ms"] == 39250
 
@@ -73,7 +73,7 @@ def test_the_time_to_the_first_chunk_is_that_of_the_attempt_that_answered(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     client = TimedGemini(PLAN, think_s=20.0, hung_streams=1)
-    list(llm(client).stream_json("sys", TURNS, DeepPlan, None))
+    list(llm(client).stream_json("sys", TURNS, DeepIntro, None))
     [line] = calls(capsys)
     assert line["attempts"] == 2
     assert line["first_chunk_ms"] == 20000

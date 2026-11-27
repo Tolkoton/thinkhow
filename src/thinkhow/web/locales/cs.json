@@ -90,5 +90,8 @@
   "step_no_answer": "bez odpovědi",
   "clearer_yes": "je to jasnější",
   "clearer_partly": "trochu jasnější",
-  "clearer_no": "není to jasnější"
+  "clearer_no": "není to jasnější",
+  "deep_running": "Výzkum probíhá — můžete psát dál, nebo odejít; zpráva se tu objeví, jakmile bude hotová.",
+  "deep_broken": "Hloubkový výzkum se nepodařilo dokončit. Můžete o něj požádat znovu.",
+  "deep_expired": "Výsledek výzkumu už není k dispozici: Google ho uchovává 7 dní a téma za tu dobu nebylo otevřeno. Můžete o něj požádat znovu."
 }

@@ -17,6 +17,7 @@ from thinkhow.facilitation.deep import propose
 from thinkhow.facilitation.route import route
 from thinkhow.platform.config import Settings
 from thinkhow.platform.llm import KnowledgeRev, VertexLlm
+from thinkhow.platform.research import ScriptedResearcher
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "contract" / "fact_answer"))
 fa: Any = importlib.import_module("fa_fakes")  # the fact-answer helpers: a context and a router answer
@@ -67,9 +68,10 @@ def test_a_router_call_that_hangs_twice_is_given_up_within_a_minute_each_time() 
     assert client.now <= 2 * 60 + BACKOFF_S + ANSWER_S, f"the person waited {client.now:.0f} s"
 
 
-def test_a_deep_plan_call_that_hangs_twice_is_given_up_within_a_minute_each_time() -> None:
-    plan = '{"intro": "Шукаю.", "questions": ["перше питання", "друге питання"]}'
-    client = HangingGemini(hangs=2, raw=plan)
-    got = propose("питання", fa.context(()), production_llm(client), KnowledgeRev(3, 7), False)
-    assert got.intro == "Шукаю."
+def test_a_deep_intro_call_that_hangs_twice_is_given_up_within_a_minute_each_time() -> None:
+    intro = '{"intro": "Ось план.", "started": "Запущено.", "failed": "Не вдалося.", "deepest": false}'
+    client = HangingGemini(hangs=2, raw=intro)
+    llm, rev = production_llm(client), KnowledgeRev(3, 7)
+    got = propose("питання", fa.context(()), llm, ScriptedResearcher(), rev, False)
+    assert got.intro == "Ось план."
     assert client.now <= 2 * 60 + BACKOFF_S + ANSWER_S, f"the person waited {client.now:.0f} s"

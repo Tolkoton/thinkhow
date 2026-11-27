@@ -90,5 +90,8 @@
   "step_no_answer": "geen antwoord",
   "clearer_yes": "dit is duideliker",
   "clearer_partly": "'n bietjie duideliker",
-  "clearer_no": "nie duideliker nie"
+  "clearer_no": "nie duideliker nie",
+  "deep_running": "Die navorsing is aan die gang — u kan verder skryf of weggaan; die verslag sal hier verskyn sodra dit gereed is.",
+  "deep_broken": "Die diepgaande navorsing kon nie voltooi word nie. U kan weer daarvoor vra.",
+  "deep_expired": "Die resultaat van die navorsing is nie meer beskikbaar nie: Google hou dit 7 dae lank, en die onderwerp is nie in daardie tyd oopgemaak nie. U kan weer daarvoor vra."
 }

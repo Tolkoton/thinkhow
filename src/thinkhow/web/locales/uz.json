@@ -90,5 +90,8 @@
   "step_no_answer": "javobsiz",
   "clearer_yes": "aniqroq bo‘ldi",
   "clearer_partly": "biroz aniqroq",
-  "clearer_no": "aniqroq bo‘lmadi"
+  "clearer_no": "aniqroq bo‘lmadi",
+  "deep_running": "Tadqiqot davom etmoqda — yozishda davom etishingiz yoki chiqib ketishingiz mumkin; hisobot tayyor bo‘lishi bilan shu yerda paydo bo‘ladi.",
+  "deep_broken": "Chuqur tadqiqotni yakunlab bo‘lmadi. Uni qayta so‘rashingiz mumkin.",
+  "deep_expired": "Tadqiqot natijasi endi mavjud emas: Google uni 7 kun saqlaydi, bu vaqt ichida esa mavzu ochilmadi. Uni qayta so‘rashingiz mumkin."
 }

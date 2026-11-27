@@ -90,5 +90,8 @@
   "step_no_answer": "walang sagot",
   "clearer_yes": "luminaw",
   "clearer_partly": "medyo luminaw",
-  "clearer_no": "hindi luminaw"
+  "clearer_no": "hindi luminaw",
+  "deep_running": "Isinasagawa pa ang pananaliksik — maaari kayong magpatuloy sa pagsulat o umalis; lalabas dito ang ulat sa sandaling handa na ito.",
+  "deep_broken": "Hindi natapos ang malalimang pananaliksik. Maaari po ninyo itong hilingin muli.",
+  "deep_expired": "Hindi na makukuha ang resulta ng pananaliksik: iniimbak ito ng Google nang 7 araw, at hindi nabuksan ang paksa sa panahong iyon. Maaari po ninyo itong hilingin muli."
 }

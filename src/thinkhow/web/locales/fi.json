@@ -90,5 +90,8 @@
   "step_no_answer": "ei vastausta",
   "clearer_yes": "selkeni",
   "clearer_partly": "vähän selkeämpää",
-  "clearer_no": "ei selkeytynyt"
+  "clearer_no": "ei selkeytynyt",
+  "deep_running": "Tutkimus on käynnissä — voitte jatkaa kirjoittamista tai poistua; raportti ilmestyy tähän heti, kun se on valmis.",
+  "deep_broken": "Syvällistä tutkimusta ei voitu saattaa loppuun. Voitte pyytää sitä uudelleen.",
+  "deep_expired": "Tutkimuksen tulos ei ole enää saatavilla: Google säilyttää sitä 7 päivää, eikä aihetta avattu sinä aikana. Voitte pyytää sitä uudelleen."
 }

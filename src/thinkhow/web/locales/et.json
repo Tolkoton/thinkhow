@@ -90,5 +90,8 @@
   "step_no_answer": "vastuseta",
   "clearer_yes": "sai selgemaks",
   "clearer_partly": "veidi selgem",
-  "clearer_no": "ei saanud selgemaks"
+  "clearer_no": "ei saanud selgemaks",
+  "deep_running": "Uuring käib — võite edasi kirjutada või lahkuda; aruanne ilmub siia kohe, kui see on valmis.",
+  "deep_broken": "Süvauuringut ei õnnestunud lõpule viia. Võite seda uuesti paluda.",
+  "deep_expired": "Uuringu tulemus pole enam saadaval: Google hoiab seda 7 päeva ja teemat selle aja jooksul ei avatud. Võite seda uuesti paluda."
 }

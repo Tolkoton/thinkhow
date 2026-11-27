@@ -3,6 +3,7 @@
 The rules are PoC 101's instruction (`rules.md`, two lines changed: skel-facilitation Q5).
 """
 
+import functools
 from collections.abc import Callable, Iterator, Sequence
 from pathlib import Path
 from typing import Annotated, Any, Literal
@@ -20,6 +21,7 @@ from thinkhow.facilitation.settle import frame, settle, with_research
 from thinkhow.facilitation.settle import sources_line as sources_line
 from thinkhow.facilitation.types import (
     DeepProposed,
+    DeepStarted,
     FacilitationContext,
     FacilitatorUpdate,
     MapUpdate,
@@ -30,6 +32,7 @@ from thinkhow.facilitation.types import (
 )
 from thinkhow.knowledge import Card, CurrentKnowledge, MemoryRecord, card_prompt
 from thinkhow.platform import llm as model
+from thinkhow.platform.research import Researcher
 
 RULES = (Path(__file__).with_name("rules.md")).read_text(encoding="utf-8").rstrip("\n")
 RETRY_ASK = "Поверни лише оновлення до своєї відповіді вище: фаза, вихід, зміни карти."
@@ -40,18 +43,24 @@ JUST_CHOSEN_LINE = "[Стан] Метод щойно обрано: почни з
 
 
 def respond(
-    ctx: FacilitationContext, knowledge: CurrentKnowledge, llm: model.Llm
-) -> Iterator[ReplyDelta | FacilitatorUpdate | RoutingEvent | ResearchEvent | DeepProposed]:
+    ctx: FacilitationContext,
+    knowledge: CurrentKnowledge,
+    llm: model.Llm,
+    researcher: Researcher | None = None,
+) -> Iterator[ReplyDelta | FacilitatorUpdate | RoutingEvent | ResearchEvent | DeepProposed | DeepStarted]:
     """The app's Facilitate: without routing — leading by the card, as before; with it — converse.
     The Knowledge is taken once for the whole reply (`now()`: one revision per reply, learning-loop S4)."""
     knowledge = knowledge.now()
     if ctx.routing is None:
-        return lead(ctx, knowledge, llm)
-    return converse(ctx, knowledge, llm, lead)
+        return lead(ctx, knowledge, llm, researcher)
+    return converse(ctx, knowledge, llm, functools.partial(lead, researcher=researcher), researcher)
 
 
 def lead(
-    ctx: FacilitationContext, knowledge: CurrentKnowledge, llm: model.Llm
+    ctx: FacilitationContext,
+    knowledge: CurrentKnowledge,
+    llm: model.Llm,
+    researcher: Researcher | None = None,
 ) -> Iterator[ReplyDelta | FacilitatorUpdate | ResearchEvent | DeepProposed]:
     """Flow: the card → one streamed call → pass the deltas on → settle the update → what search found."""
     card = knowledge.cards.get(ctx.card_id)
@@ -72,7 +81,7 @@ def lead(
     schemas = _routed(card) if routed else (answer_schema(card), update_schema(card))
     fill = asked.take if routed else _same
     settled = settle(llm, system, contents, rev, "".join(shown), raw, *schemas, RETRY_ASK, fill)
-    yield from with_deep(with_research(settled, found), asked.get, ctx, llm, rev)
+    yield from with_deep(with_research(settled, found), asked.get, ctx, llm, rev, researcher)
 
 
 def system_instruction(

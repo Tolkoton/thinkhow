@@ -90,5 +90,8 @@
   "step_no_answer": "bez atbildes",
   "clearer_yes": "kļuva skaidrāks",
   "clearer_partly": "mazliet skaidrāks",
-  "clearer_no": "nekļuva skaidrāks"
+  "clearer_no": "nekļuva skaidrāks",
+  "deep_running": "Izpēte notiek — varat turpināt rakstīt vai aiziet; atskaite parādīsies šeit, tiklīdz būs gatava.",
+  "deep_broken": "Padziļināto izpēti neizdevās pabeigt. Varat to pieprasīt vēlreiz.",
+  "deep_expired": "Izpētes rezultāts vairs nav pieejams: Google to glabā 7 dienas, un šajā laikā tēma netika atvērta. Varat to pieprasīt vēlreiz."
 }

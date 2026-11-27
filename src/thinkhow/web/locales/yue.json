@@ -90,5 +90,8 @@
   "step_no_answer": "冇回答",
   "clearer_yes": "清楚咗",
   "clearer_partly": "清楚咗少少",
-  "clearer_no": "冇清楚到"
+  "clearer_no": "冇清楚到",
+  "deep_running": "研究進行緊——你可以繼續寫，亦可以走開；報告一準備好就會喺呢度出現。",
+  "deep_broken": "深度研究冇辦法完成。你可以再要多次。",
+  "deep_expired": "研究結果已經冇咗：Google 只會保存 7 日，而呢段時間入面個話題冇被打開過。你可以再要多次。"
 }
