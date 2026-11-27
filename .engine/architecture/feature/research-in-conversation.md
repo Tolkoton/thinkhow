@@ -210,3 +210,8 @@
   пропозиція «шукати?» з S3 (`research.md`) знята: згода одна. Контракт — `.engine/slices/deep-research-confirm-first.md`
   (запечатаний); запечатані тести S3, S4 і spoken-replies переглянуто (`supersede`); жива перевірка —
   `.engine/artifacts/747/live-deep-confirm.txt`. Depends on: S3, S4 · block: deep.
+
+## Superseded in part (2026-11-27)
+Глибокий цикл S3 (власний «план → 2–4 пошуки → звіт» у тій самій відповіді) замінено функцією
+`deep-research-agent` (ADR-0007, задача 314): глибоке дослідження робить агент Gemini Deep Research у фоні, звіт
+доставляється в тему пізніше. Швидкий пошук (S1, S2) і `research.json` — без змін.
