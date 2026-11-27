@@ -476,3 +476,36 @@ one; do not reopen the old one in conversation.
   tests and the overseer still stand between the contract and the code.
 - Door: two-way. Cost to reverse: a re-plan of the slice before its code.
 - Status: CLOSED.
+
+## 2026-11-27 — AUTONOMOUS — fde-case (task 315): a case without a job ad — search for the ad first (Q8)
+- Supersedes nothing.
+- What: research §20.6 expects «Кейс без вакансії → асистент просить вакансію як єдине критичне питання»; the
+  contract's card searches for the ad of the named company and role first, says which ad it found, and asks for the
+  ad only when search finds none (contract Q8); the rubric sentence of `fde-3` is written for this path.
+- Why: the task's rule for every card («що можна вивести з наданого чи знайти пошуком, система виводить сама»),
+  `research.md` (a fact about the world is not asked of the person) and P5 (the codecentric ad is public; the research
+  found it). A wrong ad is corrected by the person on the next turn, because the system names the ad it found.
+- Door: two-way. Cost to reverse: one line of the card's phase 1 and one sentence of the rubric file.
+- Status: CLOSED.
+
+## 2026-11-27 — AUTONOMOUS — fde-case (task 315): the codecentric case text as a test fixture in the repository
+- Supersedes nothing.
+- What: the critic noted that the contract commits the text of the owner's topic `t-b221c6e5024a` — the extracted text
+  of his PDF «Кейс codecentric SCoC Checker.pdf» (his own translation and notes on codecentric's case) and his turns
+  #2–#5, the job ad among them — into `tests/fixtures/` of the private repository `Tolkoton/thinkhow`. I keep it there.
+- Why: the task asks for the live check «дослівно» on «той самий PDF із `documents.json` теми», and the router set
+  needs the same text; the owner's own words already live in fixtures (`tests/fixtures/facilitator_free_mode/
+  owner_topic.json`, P3 «Швидке вдосконалення системи понад приватність»); the job ad, contact line included, is a
+  public posting, and the task asks for turn #5 verbatim.
+- Door: two-way. Cost to reverse: move the fixture files out of the tree and point the scripts at a local path.
+- Status: CLOSED.
+
+## 2026-11-27 — AUTONOMOUS — fde-case (task 315): the long first reply of the FDE card — a card-local exception (Q9)
+- Supersedes nothing.
+- What: the task wants the first reply to carry the class, the derived rubric, the measure and one question; the
+  facilitator rules cap a reply at «два-чотири речення (… до шести)». The card's phase 1 says its rubric and first-cut
+  measure go as a short list beyond the usual count (spoken as «перший … другий …»); `rules.md`'s length rule is not
+  changed. Rejected: a global clause in `rules.md` — it would change `weighted-matrix` and `goal-to-plan` too and
+  collide with `listening.md` for every card (critic, Phase 2 round 4).
+- Door: two-way. Cost to reverse: one sentence of `cards/fde-case.yaml` phase 1.
+- Status: CLOSED.
