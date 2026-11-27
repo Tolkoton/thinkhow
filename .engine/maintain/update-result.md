@@ -1,11 +1,17 @@
 # Оновлення залежностей: що вийшло
 
-Перелік: `.engine/maintain/updates.json` (8c6977f48f6fb5eaf89c3c977ed5364472b976bfd923b7cc2c99e8b6728150d3). Написав `owner_action.py update-deps` — runner за відповіддю власника «так».
+Перелік: `.engine/maintain/updates.json` (ffb618b395974ecb369b9548b03630e643b2c6688fc70179a0489bf8737d8e6e). Написав `owner_action.py update-deps` — runner за відповіддю власника «так».
 
-Оновлено 8 з 9.
+Оновлено 5 з 7.
 
-- `google-auth[requests]` 2.62.0 → 2.62.2, `httpx2` 2.16.0 → 2.16.2, `mypy` 2.4.0 → 2.4.1, `pydantic` 2.14.1 → 2.14.3, `pydantic-settings` 2.16.1 → 2.16.3, `ruff` 0.17.1 → 0.17.5 — оновлено, перевірки зелені, commit `7433ca3`.
-- `import-linter` 2.15 → 2.16 — оновлено, перевірки зелені, commit `fb9d8b9`.
+- `google-cloud-storage` 3.17.1 → 3.17.2, `pydantic` 2.14.3 → 2.14.4, `pyyaml` 6.0.3 → 6.0.4, `ruff` 0.17.5 → 0.17.6 — оновлено, перевірки зелені, commit `5bfbff9`.
+- `google-auth[requests]` 2.62.2 → 2.63.1 — СКАСОВАНО: після оновлення gates «не гірше» червоні; файли повернуто з git; `uv sync --frozen` — код завершення 0. Вивід:
+  ```
+  gate[ci] 2 finding(s), exit 2
+    block tests/contract/document_upload/test_du_catchup_smoke.py:119 [tests] _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+    block tests/contract/document_upload/test_du_catchup_smoke.py:31 [tests] AssertionError
+  ```
+- `import-linter` 2.16 → 2.17 — оновлено, перевірки зелені, commit `561126e`.
 - `playwright` 1.64.1 → 1.65.2 — СКАСОВАНО: команда оновлення завершилась з кодом 1; файли повернуто з git; `uv sync --frozen` — код завершення 0. Вивід:
   ```
   × No solution found when resolving dependencies for split (markers:
@@ -20,4 +26,3 @@
         other Python versions supported by your project. Consider limiting your
         project's supported Python versions using `requires-python`.
   ```
-- `pytest` 9.1.1 → 9.2.0 — оновлено, перевірки зелені, commit `e34ddc0`.
