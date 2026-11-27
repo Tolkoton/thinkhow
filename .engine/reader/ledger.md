@@ -426,3 +426,8 @@
 - Record: tasks/done/425-maintain-2026-11-26/report.md
 - Reason: All four questions hold. Every file, line, number and commit the report cites checks out against the maintain report, update-result.md, pyproject.toml, the test file, proposals 760 and 761, and .git/logs/HEAD. Both items of «Готово, коли» are done. The single owner question (update the 7 deps) is answered, so there is no open fork. The owner-facing terms (runner, gate, commit) are in English.
 - Request: 20261127T164638Z-a3bdfe (attempt 2)
+
+## 2026-11-27T16:49:09Z — 427-cleanup-2026-11-27 — READER_PASS
+- Record: tasks/done/427-cleanup-2026-11-27/report.md
+- Reason: All four questions hold. The nightly output, the metrics figures and the commits the report cites match the files and the git reflog. Each of the four «Що зробити» items is answered. There is no open question for the owner, and the technical terms are in English.
+- Request: 20261127T164834Z-6fc56c (attempt 1)
