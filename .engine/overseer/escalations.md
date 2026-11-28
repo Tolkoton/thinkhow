@@ -509,3 +509,37 @@ one; do not reopen the old one in conversation.
   collide with `listening.md` for every card (critic, Phase 2 round 4).
 - Door: two-way. Cost to reverse: one sentence of `cards/fde-case.yaml` phase 1.
 - Status: CLOSED.
+
+## 2026-11-28 — AUTONOMOUS — fde-case (task 315): the card's unasked artifacts are facts or hypotheses with reasons (Q10)
+- Supersedes nothing.
+- What: the Phase 2 critic (round 6) found that the card's rubric, story, measure and plan stand against `rules.md`
+  bullet 1 («Сам, без прохання, не кажи людині, що робити…») and goals N1 with no decision. Contract Q10: each artifact
+  is a fact derived from the given or found (N1's fact exception) or a hypothesis with its reason, the choice hers;
+  `rules.md` bullets 1–2 unchanged; when the person asks or is stuck, bullet 2 / N1 v6 apply as for any card.
+- Why: the form bullet 1 and G7 already allow; the questions-only path is the one that failed in `t-b221c6e5024a`.
+  The system never picks what she builds or drops, so N1 holds — not an Article 5 product decision.
+- Door: two-way. Cost to reverse: the phrasing of the card's phase `how` lines.
+- Status: CLOSED.
+
+## 2026-11-28 — AUTONOMOUS — fde-case (task 315): Phase 3 past the 4-round breaker under the owner's «А — продовжити»
+- Supersedes nothing.
+- What: Phase 3 (hardest seams, invariants) had four critic rounds without PASS, each a different real defect, each
+  fixed: (1) I5 contradicted S7 on non-`ok` rows; (2) no input put a document off turn 1; (3) the round-2 input did not
+  separate `2k+1` from the stored number, so the falsifier was narrowed to `turn=1` and S7's reason corrected; (4) Seam
+  6 tested only `ask`, not an `offer` with `fde-case` first. I run a fifth round instead of parking.
+- Why: the owner answered the Phase 2 breaker (task 315, 2026-11-28, сесія Thinkhow) «так» to «продовжувати як є? Тобто
+  ще раунд перевірки, потім код, тести і живий прогін», on option А, whose text named «далі фази 3–5 …, cold-reader,
+  tester, код». The same pattern — new, different objections, no oscillation — is what he approved continuing through.
+- Door: two-way. Cost to reverse: none for the code; the tester, the sealed tests and the overseer still stand.
+- Status: CLOSED.
+
+## 2026-11-28 — AUTONOMOUS — fde-case (task 315): Phase 4 past the 4-round breaker, same ground as Phase 3
+- Supersedes nothing.
+- What: Phase 4 (exit criterion) had four rounds without PASS, each a different real defect, each fixed: (1) the
+  PROVISIONAL mark split over two lines, unseen by `testing.py`; (2) E3 met by a run of only non-`ok` rows; (3) the
+  live measures not tied to one version of cards and rules (E0 added); (4) E4 decided by the same-model judge alone
+  (the builder's hand read now vetoes). A fifth round runs.
+- Why: as in the Phase 3 entry above — the owner's «А — продовжити» (2026-11-28) to continue through phases 3–5;
+  no oscillation.
+- Door: two-way. Cost to reverse: none for the code.
+- Status: CLOSED.
