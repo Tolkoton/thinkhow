@@ -37,6 +37,7 @@ from thinkhow.facilitation import (
 )
 from thinkhow.knowledge import CurrentKnowledge, MemoryChange, apply_memory, current, read_notes, seed
 from thinkhow.learning.vet import measure as instruction_measure
+from thinkhow.facilitation.types import document_turn
 from thinkhow.platform import llm as model
 from thinkhow.platform import log
 from thinkhow.platform.config import Settings
@@ -47,6 +48,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CASES = ROOT / "tests" / "fixtures" / "routing" / "cases.yaml"
 OUT = ROOT / ".engine" / "artifacts" / "router-eval"
 LANGUAGE = "Українська (uk-UA)"
+CLIP = "📎 "  # the product's mark of a document turn (workspace.documents)
 REFERENCE = 0.85  # research 01 §10.2 — a line of comparison only, PROVISIONAL (no owner threshold)
 PAUSE_S = 30
 
@@ -71,8 +73,32 @@ class Outcome:
 
 
 def load_cases(path: Path = CASES) -> list[dict[str, Any]]:
-    """The situations of the set, in file order."""
-    return list(yaml.safe_load(path.read_text(encoding="utf-8"))["cases"])
+    """The situations of the set, in file order; a turn's `document` becomes the absolute path of its file,
+    resolved against the folder of the cases file (slice fde-case S6, Q11) — nothing else of a case changes."""
+    cases = list(yaml.safe_load(path.read_text(encoding="utf-8"))["cases"])
+    for case in cases:
+        for turn in [case, *case.get("history", [])]:
+            if "document" in turn:
+                turn["document"] = _document_path(path.parent, turn)
+    return cases
+
+
+def _document_path(folder: Path, turn: dict[str, Any]) -> str:
+    """The file of a document turn; FileNotFoundError when it is missing, ValueError on a turn not `📎 <name>`."""
+    if not str(turn["text"]).strip().startswith(CLIP):
+        raise ValueError(f"a `document` on a turn that is not «{CLIP}<name>»: {turn['text'][:60]!r}")
+    file = (folder / str(turn["document"])).resolve()
+    if not file.is_file():
+        raise FileNotFoundError(file)
+    return str(file)
+
+
+def _turn_text(turn: dict[str, Any], text: str) -> str:
+    """A document turn as the product's `model_text` frames it; any other turn as written."""
+    if "document" not in turn:
+        return text
+    name = str(turn["text"]).strip()[len(CLIP) :]
+    return document_turn(name, Path(turn["document"]).read_text(encoding="utf-8"))
 
 
 def routing_of(case: dict[str, Any]) -> tuple[Decision, ...]:
@@ -107,13 +133,13 @@ def _decision(turn: int, kind: str, ids: list[str], card_id: str | None, end: st
 
 def context_of(case: dict[str, Any]) -> FacilitationContext:
     """The router's context of a situation, as the product passes it."""
-    history = [Turn(t["role"], t["text"]) for t in case.get("history", [])]
+    history = [Turn(t["role"], _turn_text(t, t["text"])) for t in case.get("history", [])]
     return FacilitationContext(
         "pre-mortem",
         history,
         ProblemMap(last_turn=len(history)),
         len(history) + 1,
-        case["text"].strip(),
+        _turn_text(case, case["text"].strip()),
         LANGUAGE,
         routing_of(case),
     )
@@ -340,6 +366,18 @@ class CountingLlm:
         return self.inner.search_text(system, prompt, rev)
 
 
+def document_blobs(cases: Sequence[dict[str, Any]]) -> dict[str, str]:
+    """`git hash-object` of every `document` file of the run's cases, so two runs show they read the same inputs."""
+    files = sorted({str(t["document"]) for c in cases for t in [c, *c.get("history", [])] if "document" in t})
+    def name(f: str) -> str:
+        return str(Path(f).relative_to(ROOT)) if Path(f).is_relative_to(ROOT) else f
+
+    return {
+        name(f): subprocess.run(["git", "hash-object", f], capture_output=True, text=True, check=True).stdout.strip()
+        for f in files
+    }
+
+
 def cards_hash(folder: Path) -> str:
     digest = hashlib.sha256()
     for f in sorted(folder.glob("*.yaml")):
@@ -400,6 +438,7 @@ def main() -> None:
         "model": settings.model,
         "rev": {"rev": knowledge.rev, "n": knowledge.n},
         "cases_blob": blob.stdout.strip(),
+        "document_blobs": document_blobs(cases),
         "cards_hash": cards_hash(ROOT / "cards"),
         "model_calls": llm.calls,
         "cards": len(knowledge.cards),
