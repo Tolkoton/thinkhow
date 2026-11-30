@@ -35,6 +35,7 @@ from thinkhow.facilitation.types import (
     clean_question,
 )
 from thinkhow.platform import llm as model
+from thinkhow.platform import trace
 from thinkhow.platform.log import log_event
 from thinkhow.platform.research import Broken, Researcher, ResearchUnavailable, Running
 
@@ -165,9 +166,10 @@ def deep_agreed(
     """«Yes» to the proposal: the agreed plan started in Google, the line that says so, the start's event, an
     update that keeps the card's phase. The agent unavailable → the proposal's `failed` sentence (Q16)."""
     try:
-        research_id = researcher.start(
-            pending.plan_id, pending.plan, brief(ctx, pending.question), pending.deepest
-        )
+        with trace.span("research.start"):
+            research_id = researcher.start(
+                pending.plan_id, pending.plan, brief(ctx, pending.question), pending.deepest
+            )
     except ResearchUnavailable as exc:
         _unavailable("start", exc)
         yield from _said(pending.failed, ctx)

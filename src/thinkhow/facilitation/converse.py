@@ -24,6 +24,7 @@ from thinkhow.facilitation.types import (
 )
 from thinkhow.knowledge import Card, CurrentKnowledge
 from thinkhow.platform import llm as model
+from thinkhow.platform import trace
 from thinkhow.platform.research import Researcher
 
 LeadItem = ReplyDelta | FacilitatorUpdate | ResearchEvent | DeepProposed
@@ -72,8 +73,10 @@ def _converse(
     routing = ctx.routing or ()
     card_id = current_card(routing)
     if card_id is None or card_id not in knowledge.cards:
-        answer = route(ctx, knowledge, llm)
-        decision = _decision(answer, ctx.turn_no, knowledge)
+        with trace.span("route"):
+            answer = route(ctx, knowledge, llm)
+            decision = _decision(answer, ctx.turn_no, knowledge)
+            trace.annotate(**_decision_attributes(decision))
         yield RoutingEvent(decision)
         question = None if ctx.deep_off else answer.deep_question
         if answer.action == "answer" and question is not None and researcher is not None:
@@ -152,6 +155,15 @@ def _end_decision(ctx: FacilitationContext, knowledge: CurrentKnowledge, end: st
             "why": why,
         }
     )
+
+
+def _decision_attributes(decision: Decision) -> dict[str, trace.Attribute]:
+    """The decision on the span `route` (answer-trace Goal 2); a null card or no candidates leave no label."""
+    return {
+        "thinkhow.decision.kind": decision.kind,
+        "thinkhow.decision.card_id": decision.card_id,
+        "thinkhow.decision.candidates": [c.card_id for c in decision.candidates],
+    }
 
 
 def _rev(knowledge: CurrentKnowledge) -> Rev:

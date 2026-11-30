@@ -36,6 +36,7 @@ from thinkhow.facilitation.types import (
 )
 from thinkhow.facilitation.types import Turn as FacilitationTurn
 from thinkhow.platform import documents as files
+from thinkhow.platform import trace
 from thinkhow.platform.log import log_event
 from thinkhow.platform.storage import Storage
 from thinkhow.workspace import conversation as conv_file
@@ -595,6 +596,35 @@ def _answer(
     spoken: bool = False,
     recognize: Recognize | None = None,
 ) -> Iterator[ReplyEvent]:
+    """The answer inside its own trace, the root `reply` (answer-trace); whatever way the answer ends —
+    Answered, Failed, the generator closed — the root is closed and the spans are sent while the request
+    is still open (Cloud Run gives CPU only then)."""
+    attributes: dict[str, trace.Attribute] = {
+        "thinkhow.topic_id": ref.topic_id,
+        "thinkhow.turn": turn_no,
+        "thinkhow.routing": f"users/{ref.uid}/{ref.topic_id}/routing.json",
+    }
+    try:
+        with trace.root("reply", **attributes):
+            yield from _answer_traced(
+                storage, facilitate, ref, conv, turn_no, text, now, lang, spoken, recognize
+            )
+    finally:
+        trace.flush()
+
+
+def _answer_traced(
+    storage: Storage,
+    facilitate: Facilitate,
+    ref: TopicRef,
+    conv: conv_file.Conversation,
+    turn_no: int,
+    text: str,
+    now: datetime,
+    lang: str | None,
+    spoken: bool = False,
+    recognize: Recognize | None = None,
+) -> Iterator[ReplyEvent]:
     """Flow: facilitate → deltas → answer into conversation.md → map, routing, research.json → the result of a
     step from the answer to its question (S6) → Answered."""
     entries = read_documents(storage, ref)
@@ -701,10 +731,13 @@ def _write_after_answer(
     update: FacilitatorUpdate,
     facilitated: _Facilitated,
 ) -> None:
-    """After the answer is in conversation.md: the map, the router's new decisions, the searches (A7)."""
+    """After the answer is in conversation.md: the map, the router's new decisions — each with this answer's
+    trace (answer-trace I3) — the searches (A7)."""
     _write_map(storage, ref, apply_updates(problem_map, update, answer_no))
     if facilitated.decisions:
-        _write_routing(storage, ref, (*routing, *facilitated.decisions))
+        tid = trace.trace_id()
+        new = tuple(d.model_copy(update={"trace_id": tid}) for d in facilitated.decisions)
+        _write_routing(storage, ref, (*routing, *new))
     if facilitated.research:
         _append_research(storage, ref, [_entry(event, answer_no) for event in facilitated.research])
 

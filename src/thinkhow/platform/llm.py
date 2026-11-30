@@ -14,6 +14,7 @@ from typing import Any, Literal, Protocol, TypeVar
 from google.genai import types
 from pydantic import BaseModel
 
+from thinkhow.platform import trace
 from thinkhow.platform._reply_stream import ReplyExtractor
 from thinkhow.platform._retry import backoff_s, retryable
 from thinkhow.platform.config import Settings
@@ -132,7 +133,14 @@ class VertexLlm:
     def stream_json(
         self, system: str, contents: Sequence[Turn], schema: type[BaseModel], rev: KnowledgeRev | None
     ) -> Iterator[ReplyDelta | Done]:
-        """Flow: up to `attempts` tries → stream deltas, gather what search found → one Done; one log line."""
+        """Flow: up to `attempts` tries → stream deltas, gather what search found → one Done; one log line.
+        All of it inside one span `llm` (answer-trace Seam 5)."""
+        with trace.span("llm", **{"thinkhow.kind": schema.__name__}):
+            yield from self._stream(system, contents, schema, rev)
+
+    def _stream(
+        self, system: str, contents: Sequence[Turn], schema: type[BaseModel], rev: KnowledgeRev | None
+    ) -> Iterator[ReplyDelta | Done]:
         started, call = self.clock(), _Attempt(schema.__name__, self.search)
         try:
             for attempt in range(self.attempts):
@@ -165,7 +173,13 @@ class VertexLlm:
     def generate_json(
         self, system: str, contents: Sequence[Turn], schema: type[M], rev: KnowledgeRev | None
     ) -> M:
-        """Flow: try up to `attempts` times → validate against the schema; one log line."""
+        """Flow: try up to `attempts` times → validate against the schema; one log line; one span `llm`."""
+        with trace.span("llm", **{"thinkhow.kind": schema.__name__}):
+            return self._generate(system, contents, schema, rev)
+
+    def _generate(
+        self, system: str, contents: Sequence[Turn], schema: type[M], rev: KnowledgeRev | None
+    ) -> M:
         started, call = self.clock(), _Attempt(schema.__name__)
         try:
             for attempt in range(self.attempts):
@@ -187,6 +201,10 @@ class VertexLlm:
 
     def search_text(self, system: str, prompt: str, rev: KnowledgeRev | None) -> tuple[str, Found | None]:
         """One web-searched call without JSON: the text and what search found (the deep cycle, S3)."""
+        with trace.span("llm", **{"thinkhow.kind": "search"}):
+            return self._search(system, prompt, rev)
+
+    def _search(self, system: str, prompt: str, rev: KnowledgeRev | None) -> tuple[str, Found | None]:
         started, call = self.clock(), _Attempt("search", search=True)
         try:
             for attempt in range(self.attempts):
@@ -257,23 +275,24 @@ class VertexLlm:
         self.sleep(backoff_s(attempt))
 
     def _log(self, call: _Attempt, started: float, rev: KnowledgeRev | None, outcome: str) -> None:
-        log_event(
-            "llm_call",
-            severity="INFO" if outcome == "ok" else "WARNING",
-            model=self.model,
-            prompt_tokens=call.usage.prompt_tokens,
-            output_tokens=call.usage.output_tokens,
-            thought_tokens=call.usage.thought_tokens,
-            latency_ms=int((self.clock() - started) * 1000),
-            attempts=call.attempts,
-            rev=rev.rev if rev else None,
-            n=rev.n if rev else None,
-            outcome=outcome,
-            search=call.search,
-            queries=len(call.found.queries) if call.found else 0,
-            kind=call.kind,
-            first_chunk_ms=call.first_chunk_ms,
-        )
+        """The `llm_call` line, and the same facts on the current span `llm` (`thinkhow.` + the field)."""
+        fields: dict[str, Any] = {
+            "model": self.model,
+            "prompt_tokens": call.usage.prompt_tokens,
+            "output_tokens": call.usage.output_tokens,
+            "thought_tokens": call.usage.thought_tokens,
+            "latency_ms": int((self.clock() - started) * 1000),
+            "attempts": call.attempts,
+            "rev": rev.rev if rev else None,
+            "n": rev.n if rev else None,
+            "outcome": outcome,
+            "search": call.search,
+            "queries": len(call.found.queries) if call.found else 0,
+            "kind": call.kind,
+            "first_chunk_ms": call.first_chunk_ms,
+        }
+        trace.annotate(**{f"thinkhow.{key}": value for key, value in fields.items()})
+        log_event("llm_call", severity="INFO" if outcome == "ok" else "WARNING", **fields)
 
 
 def resolve_sources(sources: Sequence[Source], resolve: Callable[[str], str]) -> tuple[Source, ...]:
@@ -370,23 +389,26 @@ class ScriptedLlm:
     def stream_json(
         self, system: str, contents: Sequence[Turn], schema: type[BaseModel], rev: KnowledgeRev | None
     ) -> Iterator[ReplyDelta | Done]:
-        raw = self._answer(system, contents, schema)
-        extractor = ReplyExtractor()
-        for start in range(0, len(raw), self.chunk):
-            delta = extractor.feed(raw[start : start + self.chunk])
-            if delta:
-                yield ReplyDelta(delta)
-        found = self.found_script(system, contents, schema) if self.found_script else None
-        yield Done(raw, Usage(0, 0, 0), found)
+        with trace.span("llm", **{"thinkhow.kind": schema.__name__}):
+            raw = self._answer(system, contents, schema)
+            extractor = ReplyExtractor()
+            for start in range(0, len(raw), self.chunk):
+                delta = extractor.feed(raw[start : start + self.chunk])
+                if delta:
+                    yield ReplyDelta(delta)
+            found = self.found_script(system, contents, schema) if self.found_script else None
+            yield Done(raw, Usage(0, 0, 0), found)
 
     def generate_json(
         self, system: str, contents: Sequence[Turn], schema: type[M], rev: KnowledgeRev | None
     ) -> M:
-        return schema.model_validate_json(self._answer(system, contents, schema))
+        with trace.span("llm", **{"thinkhow.kind": schema.__name__}):
+            return schema.model_validate_json(self._answer(system, contents, schema))
 
     def search_text(self, system: str, prompt: str, rev: KnowledgeRev | None) -> tuple[str, Found | None]:
         """The double's search: the search script's answer, or nothing found without one."""
-        return self.search_script(system, prompt) if self.search_script else ("", None)
+        with trace.span("llm", **{"thinkhow.kind": "search"}):
+            return self.search_script(system, prompt) if self.search_script else ("", None)
 
     def _answer(self, system: str, contents: Sequence[Turn], schema: type[BaseModel]) -> str:
         self.calls.append((system, list(contents), schema))

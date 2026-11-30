@@ -13,6 +13,7 @@ from fastapi import FastAPI
 
 from thinkhow import knowledge
 from thinkhow.facilitation import deep, recognize_step, respond
+from thinkhow.platform import trace
 from thinkhow.platform.config import load_settings, refuse_web_without_iap_audience
 from thinkhow.platform.identity import make_identity
 from thinkhow.platform.llm import make_llm
@@ -27,9 +28,11 @@ CARDS_DIR = Path(__file__).resolve().parents[3] / "cards"
 
 
 def build_deps(environ: Mapping[str, str], cards_dir: Path) -> Deps:
-    """Flow: settings → storage → (local: seed) → Knowledge → model, the research agent → facilitate →
-    identity, speech (Q2); without the agent's key no deep research (deep-research-agent Q10)."""
+    """Flow: settings → tracing (answer-trace) → storage → (local: seed) → Knowledge → model, the research
+    agent → facilitate → identity, speech (Q2); without the agent's key no deep research
+    (deep-research-agent Q10)."""
     settings = load_settings(environ)
+    trace.configure(settings)
     storage = make_storage(settings)
     if settings.local:
         knowledge.seed(storage, cards_dir)

@@ -32,6 +32,7 @@ from thinkhow.facilitation.types import (
 )
 from thinkhow.knowledge import Card, CurrentKnowledge, MemoryRecord, card_prompt
 from thinkhow.platform import llm as model
+from thinkhow.platform import trace
 from thinkhow.platform.research import Researcher
 
 RULES = (Path(__file__).with_name("rules.md")).read_text(encoding="utf-8").rstrip("\n")
@@ -62,7 +63,18 @@ def lead(
     llm: model.Llm,
     researcher: Researcher | None = None,
 ) -> Iterator[ReplyDelta | FacilitatorUpdate | ResearchEvent | DeepProposed]:
-    """Flow: the card → one streamed call → pass the deltas on → settle the update → what search found."""
+    """Flow: the card → one streamed call → pass the deltas on → settle the update → what search found;
+    all of it inside the span `lead` (answer-trace)."""
+    with trace.span("lead", **{"thinkhow.card_id": ctx.card_id}):
+        yield from _lead(ctx, knowledge, llm, researcher)
+
+
+def _lead(
+    ctx: FacilitationContext,
+    knowledge: CurrentKnowledge,
+    llm: model.Llm,
+    researcher: Researcher | None = None,
+) -> Iterator[ReplyDelta | FacilitatorUpdate | ResearchEvent | DeepProposed]:
     card = knowledge.cards.get(ctx.card_id)
     if card is None:
         raise ValueError(f"no card {ctx.card_id!r} in the Knowledge")

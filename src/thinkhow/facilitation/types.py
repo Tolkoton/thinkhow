@@ -193,6 +193,8 @@ class Decision(_Frozen):
     card_id: str | None
     end: Literal["done", "not_fit"] | None
     why: str
+    # The answer's trace (answer-trace Goal 3); written only when set: an older decision stays byte for byte.
+    trace_id: str | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 @dataclass(frozen=True)

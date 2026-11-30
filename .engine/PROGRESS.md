@@ -644,3 +644,16 @@
 - Live: `scripts/live_deep_research.py` (+ `scripts/live_deep_app.py`) → `.engine/artifacts/314/live-deep-research.txt`
   (all steps PASS, exit 0; standard ≈ $2.36–3.91, Max ≈ $4.74–7.32);
   `scripts/live_deep_confirm.py` removed
+
+## Slice answer-trace — task 316 (DONE 2026-11-30)
+
+- Contract: `.engine/slices/answer-trace.md` (sealed; tester's 36 contract tests `tests/contract/answer_trace/`)
+- Modules: `platform/trace.py` (new) — `configure` (OTLP/HTTP to `telemetry.googleapis.com` with ADC, batch
+  processor; no ADC → `trace_unavailable`, no-op), `root`, `span` (child-only), `annotate`, `trace_id`, `log_fields`,
+  `flush` (daemon thread + join 3 s), `reset`; `platform/config.py` — `trace`; `platform/log.py` — trace fields on
+  every line inside a span; `platform/llm.py` — one span `llm` per call (Vertex and Scripted), the `llm_call` fields as
+  `thinkhow.*` attributes; `facilitation/converse.py` span `route` with the decision; `respond.py` span `lead`;
+  `deep.py` span `research.start`; `types.py` `Decision.trace_id` (written only when set); `workspace/topics.py` root
+  `reply` around `_answer`, `finally` flush, new decisions stamped; `web/app.py` configures; `tests/conftest.py` resets
+- Live: `scripts/live_answer_trace.py` → `.engine/artifacts/answer-trace-live/2026-11-30T234913Z.md` (exit 0);
+  `--server` waits for the first deploy of «316 → done» and the owner's first reply after it

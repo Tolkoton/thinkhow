@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     tts_endpoint: str = "https://eu-texttospeech.googleapis.com"
     tts_voice: str = "Kore"
     tts_timeout_s: float = 30.0
+    trace: bool | None = None  # one trace per answer (ADR-0008); None → on outside local mode
     gemini_api_key: str = ""  # the Deep Research agent (ADR-0007); empty → no deep research
 
     @classmethod
