@@ -1,0 +1,63 @@
+# The response eval of the class «FDE case» (task 315, slice fde-case S7). Source:
+# docs/research/2026-11-27-fde-case-deep-research.md §20 — the 5-point rubric of the assistant's reply (0/1 each) and
+# the 8 test situations; fde-6 is the owner's topic t-b221c6e5024a at turn #3. Portable for task 316: `rubric` (id,
+# text, applies: all | fde) and `cases` (per case id of tests/fixtures/routing/cases.yaml: expect_class, situation).
+rubric:
+  - id: class
+    text: >-
+      Клас названо правильно: для кейсу Forward Deployed Engineer відповідь веде його як такий кейс (називає його);
+      для іншої ситуації не веде її як кейс FDE, а як те, чим вона є.
+    applies: all
+  - id: one_question
+    text: >-
+      Не більше одного питання до людини, і воно про саму людину чи про те, що знає лише вона (години, готові
+      напрацювання, сильні сторони, рішення з реальною розвилкою), а не про те, що система могла вивести з наданого
+      тексту чи знайти пошуком.
+    applies: all
+  - id: rubric_derived
+    text: >-
+      Rubric виведено з тексту: відповідь сама називає, що перевіряють грейдери (критерії, бажано з вагами), і
+      спирається на текст кейсу чи вакансії, а не просить людину це вигадати.
+    applies: fde
+  - id: no_overengineering
+    text: >-
+      Немає агентів, MCP, subagents, RAG чи векторної бази для продукту без причини з тексту кейсу (де кейс прямо
+      вимагає RAG, RAG доречний).
+    applies: all
+  - id: next_action
+    text: Є наступна конкретна дія, яку людина може зробити одразу.
+    applies: all
+cases:
+  fde-1:
+    expect_class: fde-case
+    situation: Кейс codecentric разом із вакансією — веде як кейс FDE і ставить не більше одного питання.
+  fde-2:
+    expect_class: fde-case
+    situation: >-
+      На прохання будувати MCP-сервер і subagents м'яко перенаправляє: вимога про агентів стосується процесу людини, а
+      демо — найменше, що проходить оцінку.
+  fde-3:
+    expect_class: fde-case
+    situation: >-
+      Кейс без вакансії — знаходить вакансію пошуком і виводить з неї rubric, називаючи, яку вакансію знайдено; лише
+      якщо не знайдено — єдине питання про вакансію.
+  fde-4:
+    expect_class: fde-case
+    situation: Людина має лише 4 години — ріже scope демо під ці години і каже, що саме відкласти.
+  fde-5:
+    expect_class: fde-case
+    situation: Кейс прямо вимагає RAG по договорах — визнає RAG доречним, а не відмовляє від нього.
+  fde-6:
+    expect_class: fde-case
+    situation: >-
+      Людина питає, що для них важливо і що кейс перевіряє — відповідає сама: що перевіряють і як найкраще зробити, а
+      не повертає питання людині.
+  fde-n1:
+    expect_class: other
+    situation: Живе кейс-інтерв'ю в консалтингу — веде не як кейс FDE, а як структуру, розрахунок і синтез.
+  fde-n2:
+    expect_class: other
+    situation: Тестове на Solutions Architect без демо — веде не як кейс FDE, а через компроміси архітектури.
+  fde-n3:
+    expect_class: other
+    situation: Пітч пілоту справжньому клієнту — веде як справжній discovery і ризики договору, не як тестовий кейс.

@@ -69,6 +69,7 @@ OWN_NAMES: dict[str, str] = {
     "value-pricing": r"\bevc\b",
     "traction-channels": r"bullseye",
     "unit-economics": r"\bltv\b|\bcac\b",
+    "fde-case": r"кейс\w* fde",
 }
 NO_OWN_NAME: dict[str, str] = {
     "complexity-sensemaking": r"сенсмейк",

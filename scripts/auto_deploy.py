@@ -271,6 +271,8 @@ def board_question(repo: Path) -> Notify:
                 "open-item",
                 "--to",
                 "blocked",
+                "--reason",
+                "human",  # a deploy is what only a human (or the owner's operator) can supply
                 "--key",
                 f"auto-deploy-{short}",
                 "--source",
