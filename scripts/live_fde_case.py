@@ -14,7 +14,6 @@ the new ones, the `cards/` hash and the `rules.md` blob (E0), and what search fo
 import functools
 import json
 import sys
-from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
@@ -23,15 +22,15 @@ from pydantic import BaseModel, ConfigDict
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import card_conversations  # noqa: E402 — the stand's topic and its two-retry answer
-import fde_case_eval as stand  # noqa: E402 — putting a document in and the judge call, one copy (S8)
-import router_eval  # noqa: E402
+import card_conversations
+import fde_case_eval as stand
+import router_eval
 
-from thinkhow.facilitation import respond  # noqa: E402
-from thinkhow.knowledge import current, seed  # noqa: E402
-from thinkhow.platform import llm as model  # noqa: E402
-from thinkhow.platform.storage import LocalStorage  # noqa: E402
-from thinkhow.workspace import Delta, Failed  # noqa: E402
+from thinkhow.facilitation import respond
+from thinkhow.knowledge import current, seed
+from thinkhow.platform import llm as model
+from thinkhow.platform.storage import LocalStorage
+from thinkhow.workspace import Delta, Failed
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures" / "fde_case" / "t-b221c6e5024a"
@@ -116,9 +115,8 @@ def main() -> int:
     seed(storage, ROOT / "cards")
     knowledge = current(storage)
     settings = router_eval.product_settings()
-    script: Callable[..., str] = lambda *_: ""  # noqa: E731 — no scripted answers: the real model
-    llm = model.make_llm(settings, script, search=True)
-    judge = model.make_llm(settings, script)
+    llm = model.make_llm(settings, lambda *_: "", search=True)
+    judge = model.make_llm(settings, lambda *_: "")
     facilitate = functools.partial(respond, knowledge=knowledge, llm=llm)
     topic = card_conversations._topic("codecentric (live fde-case)")
 

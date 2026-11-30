@@ -30,18 +30,18 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import card_conversations  # noqa: E402 — the stand's topic and its two-retry answer, one copy (S7)
-import router_eval  # noqa: E402 — the set's loader, the cards hash, the product's settings
+import card_conversations
+import router_eval
 
-from thinkhow.facilitation import respond  # noqa: E402
-from thinkhow.facilitation.types import document_turn  # noqa: E402
-from thinkhow.knowledge import CurrentKnowledge, current, seed  # noqa: E402
-from thinkhow.platform import llm as model  # noqa: E402
-from thinkhow.platform.llm import LlmUnavailable  # noqa: E402
-from thinkhow.platform.storage import LocalStorage  # noqa: E402
-from thinkhow.workspace import Answered, Delta, Failed, open_topic  # noqa: E402
-from thinkhow.workspace.documents import DocumentEntry, append_document, read_documents  # noqa: E402
-from thinkhow.workspace.topics import ResearchFile  # noqa: E402
+from thinkhow.facilitation import respond
+from thinkhow.facilitation.types import document_turn
+from thinkhow.knowledge import CurrentKnowledge, current, seed
+from thinkhow.platform import llm as model
+from thinkhow.platform.llm import LlmUnavailable
+from thinkhow.platform.storage import LocalStorage
+from thinkhow.workspace import Answered, Delta, Failed, open_topic
+from thinkhow.workspace.documents import DocumentEntry, append_document, read_documents
+from thinkhow.workspace.topics import ResearchFile
 
 ROOT = Path(__file__).resolve().parents[1]
 RUBRIC = ROOT / "tests" / "fixtures" / "evals" / "fde-case.yaml"
@@ -292,7 +292,7 @@ def ask_judge[M: BaseModel](
         except ValidationError as exc:
             why = f"schema: {exc.errors()[0]['msg']}"
             continue
-        except Exception as exc:  # noqa: BLE001 — one case's failure never leaves `run` (I5)
+        except Exception as exc:  # one case's failure never leaves `run` (I5)
             return None, "judge_unavailable", f"{type(exc).__name__}: {exc}"
         why = invalid(answer) or ""
         if not why:
@@ -338,7 +338,7 @@ def run(
         expect = rubric.cases[cid].expect_class
         try:
             driven = drive(case, facilitate)
-        except Exception as exc:  # noqa: BLE001 — one case's failure never leaves `run` (I5)
+        except Exception as exc:  # one case's failure never leaves `run` (I5)
             driven = Driven(None, [], {}, [], f"{type(exc).__name__}: {exc}")
         if driven.reply is None:
             rows.append(
@@ -456,9 +456,8 @@ def main() -> None:
     seed(storage, ROOT / "cards")
     knowledge = current(storage)
     settings = router_eval.product_settings()
-    script: Callable[..., str] = lambda *_: ""  # noqa: E731 — no scripted answers: the real model
-    llm = model.make_llm(settings, script, search=True)
-    judge = model.make_llm(settings, script)
+    llm = model.make_llm(settings, lambda *_: "", search=True)
+    judge = model.make_llm(settings, lambda *_: "")
     rows = run(cases, rubric, knowledge, llm, judge, settings.model)
     stamp = datetime.now(UTC).strftime("%Y-%m-%dT%H%M%SZ")
     meta = {
