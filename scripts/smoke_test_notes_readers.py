@@ -1,4 +1,4 @@
-"""Smoke of slice notes-readers: the readers of the notes on the 25 real cards (learning-loop S4).
+"""Smoke of slice notes-readers: the readers of the notes on the real cards of `cards/` (learning-loop S4).
 
 Run: `uv run python scripts/smoke_test_notes_readers.py`. Two notes — `router` to pre-mortem, `facilitator`
 to five-whys — in a CurrentKnowledge from cards/; prints the pre-mortem section of the router's instruction
@@ -13,6 +13,7 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
+CARDS = 26  # slice fde-case, Goal M1: `cards/` — 26 files
 sys.path.insert(0, str(ROOT / "src"))
 
 from thinkhow.facilitation.respond import system_instruction  # noqa: E402
@@ -65,7 +66,7 @@ def main() -> int:
     say("## Роутер, розділ pre-mortem\n" + sections["pre-mortem"])
     check(ROUTER_NOTE.title in sections["pre-mortem"], "the router note stands in the pre-mortem section")
     others = [cid for cid, text in sections.items() if ROUTER_NOTE.title in text and cid != "pre-mortem"]
-    check(len(sections) == 25 and not others, "and in no other of the 25 sections")
+    check(len(sections) == CARDS and not others, f"and in no other of the {CARDS} sections")
     check(FACILITATOR_NOTE.title not in router, "the facilitator note is not in the router's instruction")
     for cid in ("five-whys", "pre-mortem"):
         whole = system_instruction(cards[cid], k.memory, None, True)

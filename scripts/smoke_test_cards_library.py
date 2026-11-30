@@ -14,6 +14,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+CARDS = 26  # the cards the Job publishes from `cards/` (slice fde-case, Goal M1: 26 files)
 sys.path.insert(0, str(ROOT / "src"))
 
 
@@ -57,7 +58,7 @@ def main() -> None:
     print(f"rev {state.rev}, {len(state.cards)} cards: {sorted(state.cards)}")
     print(f"pre-mortem path: {record['cards']['pre-mortem']}")
     print(f"what: {record['what']}")
-    assert state.rev == 2 and len(state.cards) == 25
+    assert state.rev == 2 and len(state.cards) == CARDS  # slice fde-case, Goal M1
     assert record["cards"]["pre-mortem"] == "knowledge/cards/pre-mortem/v1.json"
     for card_id, card in sorted(state.cards.items()):
         print(
@@ -68,7 +69,7 @@ def main() -> None:
     again = job("cards", env)
     print("job cards again:", again.returncode, again.stdout.strip())
     assert again.returncode == 0 and published(again) is None and files(data) == before
-    print("OK: rev 1 (one card) → Job cards → rev 2 with 18 cards, Pre-mortem v1; a repeat writes nothing.")
+    print(f"OK: rev 1 (one card) → Job cards → rev 2 with {CARDS} cards, Pre-mortem v1; a repeat: nothing.")
 
 
 if __name__ == "__main__":

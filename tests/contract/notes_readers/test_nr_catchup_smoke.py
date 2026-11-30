@@ -1,9 +1,13 @@
 """Catch-up contract tests of notes-readers: the smoke script (slice tester).
 
 Written from the contract (.engine/slices/notes-readers.md, «Goal» (2) and «Exit criterion»), not from the
-script. The script must exit 0 on the real code, build the instructions on the 25 real cards with the two
+script. The script must exit 0 on the real code, build the instructions on the 26 real cards with the two
 notes «Goal» (2) names, write its output to the artifact, and exit non-zero when what it shows is wrong.
 Each breakage below damages one thing only (nr_catchup_smoke_run.BOOT).
+
+Superseded by the contract of fde-case (.engine/slices/fde-case.md, Goal M1: «`cards/` — 26 files;
+`fde-case.yaml` passes `Card.model_validate`, `card_prompt` renders it»): the real cards are 26, the count
+below is 26.
 """
 
 from pathlib import Path
@@ -25,13 +29,13 @@ def _two_notes(memory: list[dict[str, Any]]) -> bool:
     return shape == [("facilitator", ("five-whys",)), ("router", ("pre-mortem",))]
 
 
-def test_smoke_builds_the_router_instruction_on_the_25_real_cards_and_two_notes_and_exits_0(
+def test_smoke_builds_the_router_instruction_on_the_26_real_cards_and_two_notes_and_exits_0(
     clean_run: Run,
 ) -> None:
     result, seen, _ = clean_run
     assert result.returncode == 0, result.stdout + result.stderr
     ids = real_card_ids()
-    assert len(ids) == 25, ids
+    assert len(ids) == 26, ids
     with_notes = [c for c in seen["router_calls"] if _two_notes(c["memory"])]
     assert with_notes, seen["router_calls"]
     assert all(c["cards"] == ids for c in with_notes), (ids, with_notes)

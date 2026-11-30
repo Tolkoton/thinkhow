@@ -1,4 +1,4 @@
-"""Smoke of product-cards (task 307, S1 — the tracer): Knowledge seeded from the 25 cards of `cards/` →
+"""Smoke of product-cards (task 307, S1 — the tracer): Knowledge seeded from the cards of `cards/` →
 the router on the real model (`gemini-4-argon`, Vertex `eu`) → its answer to turn #1 of the owner's topic
 t-84d1517cb1c1.
 
@@ -17,6 +17,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+CARDS = 26  # slice fde-case, Goal M1: `cards/` — 26 files
 sys.path.insert(0, str(ROOT / "src"))
 
 from thinkhow.facilitation import RouterAnswer, route  # noqa: E402
@@ -84,7 +85,7 @@ def main() -> int:
         if not passed(answer, set(k.cards)):
             answer = ask(k, llm)
             lines += ["## Відповідь 2 (повтор після не-offer, Q7)", *describe(answer), ""]
-    ok = len(k.cards) == 25 and all(cid in k.cards for cid in NEW) and passed(answer, set(k.cards))
+    ok = len(k.cards) == CARDS and all(cid in k.cards for cid in NEW) and passed(answer, set(k.cards))
     lines += [
         "## llm_call",
         *[c for c in captured.getvalue().splitlines() if '"llm_call"' in c],

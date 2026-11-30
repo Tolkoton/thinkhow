@@ -53,6 +53,10 @@ CASES_PATH = "tests/fixtures/routing/cases.yaml"
 # The commit where task 307 closed (S2 done): S2's window is S1_CLOSED..S2_CLOSED; later features
 # (learning-loop, task 309) change the Knowledge code and the eval scripts on their own sealed contracts.
 S2_CLOSED = "15134a2"
+# Superseded by fde-case (task 315): Goal M1 «`cards/` — 26 files», S5 «The set: 128 cases; the 119 old
+# cases unchanged (I1).», S6 (a document turn reaches the router framed by `document_turn`).
+LATER_IDS = ["fde-case"]
+FDE_CASE_IDS = ["fde-1", "fde-2", "fde-3", "fde-4", "fde-5", "fde-6", "fde-n1", "fde-n2", "fde-n3"]
 
 
 def drain(events: Iterator[Any]) -> list[Any]:
@@ -68,11 +72,11 @@ def card_files() -> list[str]:
 
 
 def old_cards_dir(tmp: Path) -> Path:
-    """The library before task 307: every card of `cards/` but the 7 new ones (18 cards)."""
+    """The library before task 307: `cards/` but the 7 new ones and the later ones (18 cards)."""
     folder = tmp / "old-cards"
     folder.mkdir()
     for path in CARDS.glob("*.yaml"):
-        if path.stem not in NEW_IDS:
+        if path.stem not in NEW_IDS and path.stem not in LATER_IDS:
             shutil.copy(path, folder / path.name)
     return folder
 
@@ -103,6 +107,14 @@ def newest_run() -> Path:
     return runs[-1]
 
 
+def run_of_307() -> Path:
+    """The newest run when task 307 closed (S2_CLOSED); later runs measure later sets (fde-case S5)."""
+    names = git("ls-tree", "--name-only", S2_CLOSED, str(EVAL.relative_to(ROOT)) + "/").split()
+    runs = sorted(Path(n).name for n in names if n.endswith(".json"))
+    assert runs, S2_CLOSED
+    return EVAL / runs[-1]
+
+
 def load_json(path: Path) -> dict[str, Any]:
     loaded: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
     return loaded
@@ -122,8 +134,11 @@ def test_s1_to_s2_the_seven_ids_and_their_cases_stand_as_s1_left_them_and_s2_edi
     positives = {c["expect"] for c in cases() if c["kind"] == "positive"}
     assert set(NEW_IDS) <= positives
     at_s1 = sorted(Path(p).stem for p in git("ls-tree", "--name-only", S1_CLOSED, "cards/").split())
-    assert card_files() == at_s1
-    assert git("diff", S1_CLOSED, "--", CASES_PATH) == ""
+    assert card_files() == sorted([*at_s1, *LATER_IDS])
+    at_s1_cases = yaml.safe_load(git("show", f"{S1_CLOSED}:{CASES_PATH}"))["cases"]
+    assert len(at_s1_cases) == 119
+    assert [c for c in cases() if c["id"] not in FDE_CASE_IDS] == at_s1_cases
+    assert sorted(c["id"] for c in cases() if c["id"] not in {o["id"] for o in at_s1_cases}) == FDE_CASE_IDS
     assert git("diff", S1_CLOSED, S2_CLOSED, "--", "src/thinkhow/knowledge") == ""
     assert git("hash-object", str(CARDS / "pre-mortem.yaml")).strip().startswith("8f52b66a")
 
@@ -157,11 +172,11 @@ def test_s2_router_eval_outcomes_of_the_real_cases_are_what_compare_reads_case_b
             raw = choose_raw(case["expect"])  # «перша» = card_id on choose
         else:
             raw = offer_raw(first, other)
-        by_text[case["text"].strip()] = raw
+        by_text[rev.context_of(case).text.strip()] = raw  # fde-case S6: the text the router receives
 
     model = Model(router=lambda no, text: by_text[text.strip()])
     outcomes = rev.run(loaded, k, model, workers=2)
-    assert len(outcomes) == len(loaded) == 119
+    assert len(outcomes) == len(loaded) == 128
     by_id = {o.case_id: o for o in outcomes}
     for case in loaded:
         if case["id"] not in old_ids and case["kind"] in ("positive", "tie"):
@@ -217,7 +232,7 @@ def test_s2_card_texts_after_its_edits_share_no_six_words_in_a_row_with_a_case_t
 # AC1: the new cards in cards/, the F6 schema takes them; the Job `cards` writes a new revision of the
 # Knowledge with all the cards
 def test_ac1_job_cards_publishes_the_25_cards_over_the_18_as_a_new_revision(tmp_path: Path) -> None:
-    assert len(card_files()) == 25 and set(NEW_IDS) <= set(card_files())
+    assert len(card_files()) == 26 and set(NEW_IDS) <= set(card_files())
     for cid in NEW_IDS:
         card = knowledge.Card.model_validate(
             yaml.safe_load((CARDS / f"{cid}.yaml").read_text(encoding="utf-8"))
@@ -259,11 +274,12 @@ def test_ac3_each_new_card_has_three_positives_the_third_held_out_and_a_hard_neg
 
 # AC3: a run through the real model on all the cases; the old and the new cases apart; old against the base
 def test_ac3_run_is_the_real_model_on_the_frozen_set_and_its_compare_md_is_compare_against_the_base() -> None:
-    path = newest_run()
+    path = run_of_307()
     run = load_json(path)
     assert run["meta"]["model"] == "gemini-4-argon" and run["meta"]["cards"] == 25
     assert run["meta"]["cases_blob"] == git("rev-parse", f"{S1_CLOSED}:{CASES_PATH}").strip()
-    assert sorted(o["case_id"] for o in run["outcomes"]) == sorted(c["id"] for c in cases())
+    at_s1_cases = yaml.safe_load(git("show", f"{S1_CLOSED}:{CASES_PATH}"))["cases"]
+    assert sorted(o["case_id"] for o in run["outcomes"]) == sorted(c["id"] for c in at_s1_cases)
     base = load_json(BASE_RUN)
     old_ids = {o["case_id"] for o in base["outcomes"]}
     assert len(old_ids) == 85
@@ -347,7 +363,7 @@ def test_ac6_job_cards_then_a_restarted_service_carries_the_25_cards_and_routes_
     before = build_deps(environ, CARDS)
     assert job.run(["cards"], environ, CARDS, lambda: at(1)) == 0
     after = build_deps(environ, CARDS)
-    for deps, rev, ids in ((before, 1, 18), (after, 2, 25)):
+    for deps, rev, ids in ((before, 1, 18), (after, 2, 26)):
         bound: Any = deps.facilitate
         assert bound.keywords["knowledge"].rev == rev
         assert len(bound.keywords["knowledge"].cards) == ids

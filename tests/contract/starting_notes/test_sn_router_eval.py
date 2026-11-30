@@ -85,7 +85,7 @@ def test_router_eval_with_notes_routes_on_the_seeded_cards_plus_the_notes(
     seen = main_with(tmp_path, monkeypatch, ["--notes", str(tmp_path / "notes")])
     assert len(seen) >= 1
     knowledge = seen[0]
-    assert len(knowledge.cards) == 25
+    assert len(knowledge.cards) == 26
     assert {r.id: r for r in knowledge.memory} == {r.id: r for r in (as_record(i) for i in items)}
     assert knowledge.rev == 2
 
@@ -97,4 +97,4 @@ def test_router_eval_without_notes_routes_on_the_seeded_cards_alone(
     assert len(seen) >= 1
     assert seen[0].memory == []
     assert seen[0].rev == 1
-    assert len(seen[0].cards) == 25
+    assert len(seen[0].cards) == 26

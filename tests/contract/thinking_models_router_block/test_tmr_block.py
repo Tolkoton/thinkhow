@@ -200,12 +200,14 @@ def test_s2_to_s3_route_on_every_situation_of_the_set_gives_the_outcome_with_can
     rev = script("router_eval")
     _, k = seeded_knowledge(tmp_path)
     cases = rev.load_cases(CASES)
+    # fde-case S6: a document turn reaches the router framed by `document_turn`, so a situation
+    # is keyed by the text the router receives — `context_of(case).text` — not by `case["text"]`.
     by_text: dict[str, tuple[str, str]] = {}
     for case in cases:
         first = case.get("expect") or case["also_ok"][0]
         banned = {first, *case.get("absent", []), *case.get("not_first", [])}
         other = next(cid for cid in CARD_IDS if cid not in banned)
-        by_text[case["text"].strip()] = (first, other)
+        by_text[rev.context_of(case).text.strip()] = (first, other)
 
     def router(no: int, text: str) -> str:
         first, other = by_text[text.strip()]
@@ -216,11 +218,11 @@ def test_s2_to_s3_route_on_every_situation_of_the_set_gives_the_outcome_with_can
     assert len(outcomes) == len(cases) == len(model.router_calls)
     for outcome in outcomes:
         case = next(c for c in cases if c["id"] == outcome.case_id)
-        first, other = by_text[case["text"].strip()]
+        first, other = by_text[rev.context_of(case).text.strip()]
         assert (outcome.action, outcome.first, outcome.offered) == ("offer", first, [first, other]), outcome
         assert outcome.first_ok, outcome
     for call in model.router_calls:
-        case = next(c for c in cases if c["text"].strip() == call.text.strip())
+        case = next(c for c in cases if rev.context_of(c).text.strip() == call.text.strip())
         assert call.turn_no == len(case.get("history", [])) + 1
 
 

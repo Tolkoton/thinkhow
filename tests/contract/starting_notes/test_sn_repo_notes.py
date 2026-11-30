@@ -22,10 +22,10 @@ def card_ids() -> list[str]:
 def test_every_card_has_a_notes_file_with_exactly_its_router_and_facilitator_note() -> None:
     assert NOTES.is_dir(), "notes/ is missing"
     ids = card_ids()
-    assert len(ids) == 25
+    assert len(ids) == 26
     assert sorted(f.stem for f in NOTES.glob("*.yaml")) == ids
     records = read_notes(NOTES)
-    assert len(records) == 50
+    assert len(records) == 52
     for cid in ids:
         raw = yaml.safe_load((NOTES / f"{cid}.yaml").read_text(encoding="utf-8"))
         assert isinstance(raw, list) and len(raw) == 2, cid

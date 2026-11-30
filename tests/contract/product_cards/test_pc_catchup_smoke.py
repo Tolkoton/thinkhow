@@ -5,6 +5,10 @@ seams» — Seam 5, «Exit criterion» — the smoke line), not the code. `route
 double and the model refuses every call (`pc_smoke_fakes.py`); the real-model run is in
 `test_pc_catchup_smoke_live.py`. What the smoke «друкує» is looked for in its stdout or in its output
 file — either is accepted (question Q1 of the hand-in).
+
+Superseded by slice fde-case (task 315), Goal M1 «`cards/` — 26 files»: the smoke seeds `current` from
+`cards/`, so the Knowledge it routes on, and the count in its output file, is 26 — the 25 of this slice and
+`fde-case`.
 """
 
 import json
@@ -59,15 +63,15 @@ def knowledge_changes_in_repo() -> set[Path]:
     return found
 
 
-def test_smoke_routes_on_knowledge_of_25_cards_with_the_7_new(
+def test_smoke_routes_on_knowledge_of_26_cards_with_the_7_new_and_fde_case(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     fake = Recorder([good_offer()])
     run = run_smoke(monkeypatch, tmp_path, fake)
     assert fake.calls, f"route was never called:\n{run.everything}"
     _, knowledge = fake.calls[0]
-    assert len(knowledge.cards) == 25, sorted(knowledge.cards)
-    assert [c for c in NEW_IDS if c not in knowledge.cards] == []
+    assert len(knowledge.cards) == 26, sorted(knowledge.cards)
+    assert [c for c in [*NEW_IDS, "fde-case"] if c not in knowledge.cards] == []
 
 
 def test_smoke_seeds_a_temporary_local_storage_not_the_repository(
@@ -157,14 +161,14 @@ def test_smoke_writes_its_output_to_a_product_cards_router_live_file(
     assert names, f"no .engine/artifacts/spikes/{ARTIFACT_PREFIX}<час>.txt written: {sorted(run.artifacts)}"
 
 
-def test_smoke_output_file_has_the_region_line_25_cards_the_7_new_ids_offer_and_candidates(
+def test_smoke_output_file_has_the_region_line_26_cards_the_7_new_ids_offer_and_candidates(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     run = run_smoke(monkeypatch, tmp_path, Recorder([good_offer()]))
     assert run.code == 0, run.everything
     file = run.artifact
     assert any(re.search(r"\beu\b", line) for line in file.splitlines()), "no line with the region eu"
-    assert re.search(r"\b25\b", file), "the number of cards of current (25) is not in the output file"
+    assert re.search(r"\b26\b", file), "the number of cards of current (26) is not in the output file"
     assert [c for c in NEW_IDS if c not in file] == [], "not every new id is listed in the output file"
     assert "offer" in file
     assert "demand-test" in file and "jobs-to-be-done" in file

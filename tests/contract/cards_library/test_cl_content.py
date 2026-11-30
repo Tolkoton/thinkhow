@@ -19,8 +19,10 @@ GOAL_IDS = [
     # Task 307, product-cards «Goal» 1: «рівно 25 файлів: 18 id задачі 302 і 7 id вище» (objection 1).
     "customer-interviews", "demand-test", "positioning", "offer-design", "value-pricing", "traction-channels",
     "unit-economics",
+    # Task 315, fde-case Goal M1: «`cards/` — 26 files» (supersede, round 1).
+    "fde-case",
 ]  # fmt: skip
-NEW_IDS = [cid for cid in GOAL_IDS if cid != "pre-mortem"]  # every card but pre-mortem: 24 (product-cards I4)
+NEW_IDS = [cid for cid in GOAL_IDS if cid != "pre-mortem"]  # all but pre-mortem: 25 (pc I4, fde-case S1)
 TRADEMARKS = ["Kepner", "Cynefin", "WOOP", "GROW™", "Outcome-Driven", "Six Thinking Hats"]
 FORBIDDEN = [r"час змінити метод", r"кризов", r"гаряч\w* лін", r"\b0800\b|\b11[26]\b|\+\d{6,}"]
 

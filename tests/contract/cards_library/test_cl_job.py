@@ -32,6 +32,8 @@ GOAL_IDS = [
     # Task 307, product-cards «Goal» 1: «рівно 25 файлів: 18 id задачі 302 і 7 id вище» (objection 1).
     "customer-interviews", "demand-test", "positioning", "offer-design", "value-pricing", "traction-channels",
     "unit-economics",
+    # Task 315, fde-case Goal M1: «`cards/` — 26 files» (supersede, round 1).
+    "fde-case",
 ]  # fmt: skip
 
 

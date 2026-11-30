@@ -11,7 +11,7 @@ from typing import Any
 import pytest
 from kv_catchup_smoke_run import keep_artifact, run_smoke
 
-CARDS_IN_REPO = 25
+CARDS_IN_REPO = 26  # fde-case Goal M1: `cards/` — 26 files
 
 
 @pytest.fixture(scope="module")
@@ -27,7 +27,7 @@ def test_smoke_runs_from_the_repository_root_and_exits_0(clean_run: tuple[Any, d
     assert seen["apply_calls"] >= 1 and seen["rollback_calls"] >= 1, seen
 
 
-def test_smoke_runs_on_a_local_storage_seeded_with_the_25_cards(
+def test_smoke_runs_on_a_local_storage_seeded_with_the_26_cards(
     clean_run: tuple[Any, dict[str, Any]],
 ) -> None:
     result, seen = clean_run

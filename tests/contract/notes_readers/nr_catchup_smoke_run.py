@@ -10,15 +10,19 @@ were given and what they returned, and — when `NR_BREAK` names a breakage — 
 shows a value has to exit non-zero when the value is wrong.
 
 The artifact `.engine/artifacts/notes-readers/smoke.txt` is kept as it was: every run is wrapped by
-`keep_artifact`, and the text the run wrote there is returned to the test.
+`keep_artifact`, and the text the run wrote there is returned to the test. Every run writes that one path,
+so the runs hold `one_run_at_a_time` (a file lock): under `pytest -n auto` a run of another worker would
+otherwise write or restore the artifact between this run's writing and reading it.
 """
 
 from __future__ import annotations
 
+import fcntl
 import json
 import os
 import subprocess
 import sys
+import tempfile
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -131,6 +135,20 @@ runpy.run_path(str(SCRIPT), run_name="__main__")
 """
 
 
+LOCK = Path(tempfile.gettempdir()) / "thinkhow-nr-catchup-smoke.lock"
+
+
+@contextmanager
+def one_run_at_a_time() -> Iterator[None]:
+    """Only one smoke run of these tests at a time, across pytest-xdist workers."""
+    with LOCK.open("a") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(handle, fcntl.LOCK_UN)
+
+
 @contextmanager
 def keep_artifact() -> Iterator[None]:
     """The repository's smoke.txt is the same after the test as before it."""
@@ -146,7 +164,7 @@ def keep_artifact() -> Iterator[None]:
 
 
 def real_card_ids() -> list[str]:
-    """The `id` of every card file in `cards/` (the 25 real cards), read without the code under test."""
+    """The `id` of every card file in `cards/` (the real cards), read without the code under test."""
     ids = []
     for path in sorted((REPO / "cards").glob("*.yaml")):
         for line in path.read_text(encoding="utf-8").splitlines():
@@ -179,7 +197,7 @@ def run_smoke(
     )
     env.pop("PYTHONSAFEPATH", None)
     env["PYTHONPATH"] = os.pathsep.join(filter(None, [str(REPO / "src"), os.environ.get("PYTHONPATH", "")]))
-    with keep_artifact():
+    with one_run_at_a_time(), keep_artifact():
         ARTIFACT.unlink(missing_ok=True)
         result = subprocess.run(
             [sys.executable, str(boot), str(SCRIPT)],

@@ -1,4 +1,4 @@
-"""Smoke of slice knowledge-versions: the real 25 cards, a memory change, a rollback (learning-loop S1).
+"""Smoke of slice knowledge-versions: the real cards, a memory change, a rollback (learning-loop S1).
 
 Run: `uv run python scripts/smoke_test_knowledge_versions.py`. A temporary local folder; `seed` from cards/,
 `apply_memory` with a scripted person-details check and the real `measure`, then `rollback`. Prints each step

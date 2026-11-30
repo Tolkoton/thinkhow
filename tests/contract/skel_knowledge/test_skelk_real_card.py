@@ -17,13 +17,14 @@ POC_PHASES = [
     "phase_4_mitigation_tripwires",
 ]
 # The repository's `cards/` after task 307: the 18 ids of cards-library «Goal» 1 and the 7 of product-cards
-# (task 307), sorted, 25.
+# (task 307), and `fde-case` of fde-case (task 315, Goal M1: «`cards/` — 26 files»), sorted, 26.
 REPOSITORY_CARD_IDS = [
     "complexity-sensemaking",
     "consider-opposite",
     "customer-interviews",
     "demand-test",
     "evaporating-cloud",
+    "fde-case",
     "first-principles",
     "five-whys",
     "goal-to-plan",

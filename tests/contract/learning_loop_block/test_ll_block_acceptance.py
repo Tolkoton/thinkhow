@@ -84,7 +84,8 @@ def observe(storage: LocalStorage, at: Any) -> str:
 
 
 # AC1. The method is not changed by learning: phases, goal and how of each of the 25 cards after a full
-# cycle of learning are the same. Test.
+# cycle of learning are the same. Test. Superseded by fde-case (Goal M1: «`cards/` — 26 files»): the law
+# stands for every card of `cards/`, the count is 26.
 def test_AC1_after_a_full_cycle_of_learning_phases_goal_and_how_of_all_25_cards_are_the_same(
     tmp_path: Path,
 ) -> None:
@@ -105,7 +106,7 @@ def test_AC1_after_a_full_cycle_of_learning_phases_goal_and_how_of_all_25_cards_
 
     now = current(storage)
     expected = file_cards()
-    assert len(expected) == 25
+    assert len(expected) == 26
     assert sorted(now.cards) == sorted(expected)
     for cid, card in expected.items():
         assert method_of(now.cards[cid]) == method_of(card), cid

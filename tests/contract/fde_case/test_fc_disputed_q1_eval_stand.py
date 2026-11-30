@@ -47,6 +47,9 @@ from thinkhow.platform import llm as pl
 from thinkhow.platform.llm import LlmUnavailable
 
 DOC_TEXT = "Кейс: демо, план і бюджет для двох стейкхолдерів.\nСтрок — два дні.\n"
+# `doc_third`'s own document: a case of its own, so its own turn differs from `doc_alone`'s and the fakes
+# (which name a case by its own turn) can tell the two apart (objection round 1).
+DOC_TEXT_B = "Кейс: міграція звітів клієнта в хмару.\nОдин стейкхолдер, строк — тиждень.\n"
 RUBRIC = {
     "rubric": [
         {"id": "C1", "text": "Не більше одного питання, і воно про людину.", "applies": "all"},
@@ -72,6 +75,7 @@ def loaded(tmp: Path, cases: list[dict[str, Any]]) -> list[dict[str, Any]]:
     folder = tmp / "set"
     (folder / "docs").mkdir(parents=True, exist_ok=True)
     (folder / "docs" / "case.txt").write_text(DOC_TEXT, encoding="utf-8")
+    (folder / "docs" / "case-b.txt").write_text(DOC_TEXT_B, encoding="utf-8")
     result: list[dict[str, Any]] = script("router_eval").load_cases(write_cases(folder, cases))
     return result
 
@@ -111,7 +115,7 @@ def doc_third() -> dict[str, Any]:
             {"role": "model", "text": "ІСТОРИЧНА ВІДПОВІДЬ ТЕМИ: надсилайте."},
         ],
         "text": "📎 Кейс.pdf",
-        "document": "docs/case.txt",
+        "document": "docs/case-b.txt",
     }
 
 
@@ -149,7 +153,6 @@ def framed_call(llm: StandLlm, turn_no: int) -> str:
 
 
 def test_I4_every_document_part_reaches_the_model_framed_as_the_product_frames_it(tmp_path: Path) -> None:
-    frame = document_turn("Кейс.pdf", DOC_TEXT)
     # the router set (S6): every part with `document` of every case of the real set
     router_eval = script("router_eval")
     parts = 0
@@ -166,7 +169,9 @@ def test_I4_every_document_part_reaches_the_model_framed_as_the_product_frames_i
             assert ctx.text == document_turn(name, Path(case["document"]).read_text("utf-8")), case["id"]
     assert parts >= 5, "the set's document parts (fde-1, fde-2, fde-3, fde-4, fde-6)"
     # the stand (S7): the document as turn 1, as turn 3 after a plain turn, and as history before a plain turn
-    for case, turn_no in ((doc_alone(), 1), (doc_third(), 3), (doc_first_then_text(), 1)):
+    runs = ((doc_alone(), 1, DOC_TEXT), (doc_third(), 3, DOC_TEXT_B), (doc_first_then_text(), 1, DOC_TEXT))
+    for case, turn_no, doc in runs:
+        frame = document_turn("Кейс.pdf", doc)
         cases = loaded(tmp_path / case["id"], [case])
         llm = StandLlm(stream=marking_stream(cases))
         judge = Judge(always_valid(rubric_for(cases)))
