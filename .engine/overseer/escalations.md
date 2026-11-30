@@ -543,3 +543,16 @@ one; do not reopen the old one in conversation.
   no oscillation.
 - Door: two-way. Cost to reverse: none for the code.
 - Status: CLOSED.
+
+## 2026-11-30 — AUTONOMOUS — gate escalation 904 (task 315, fde-case): closed by Claude under the three-question rule
+- Supersedes nothing.
+- What: the Stop gate opened escalation 904 on 2026-11-28 10:38 UTC after three blocks on the tester's files
+  `tests/contract/fde_case/*` (LINT FAILED, then failing contract tests). Minutes later (~10:45 UTC) the account hit
+  its monthly Claude spend limit, so every later attempt of 315 and 428 ended at cost 0 with «You've hit your monthly
+  spend limit» and was parked as no-commit; nobody could have fixed the lint in between. The work is in the stash and
+  `wip/315-fde-case-class/20261128T105232Z`.
+- Why: the Stop hook's three questions (board 419), answered «no» three times — it changes neither the product nor the
+  approved design; it is reversible (closing lets the builder go on; the gate, the tester's seal and the overseer still
+  judge every file); no human has to supply anything for it. The owner was told in the same turn (сесія Thinkhow).
+- Door: two-way. Cost to reverse: none — a red file is blocked again by the next Stop gate.
+- Status: CLOSED.

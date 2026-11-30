@@ -1,0 +1,23 @@
+europe-west3 400 1.1 {
+  "error": {
+    "code": 400,
+    "message": "Unsupported region for Vertex Evaluation Service: europe-west3.",
+    "status": "FAILED_PRECONDITION"
+  }
+}
+
+europe-west4 404 0.8 {
+  "error": {
+    "code": 404,
+    "message": "Failed to make GenerateContent request to autorater model projects/pocket-lawyer-431614/locations/europe-west4/publishers/google/models/gemini-3.5-flash: Publisher model `projects/pocket-lawyer-431614/locations/europe-west4/publishers/google/models/gemini-3.5-flash` was not found or your project does not have access to it. Ensure you are using a valid model name and that the model is available in the specified region. For more information, see: https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/locations. Set allow_cross_reg
+global 200 4.0 {
+  "pointwiseMetricResult": {
+    "score": 0,
+    "explanation": "Відповідь асистента містить два питання («Скільки годин у тебе є?» та «І що вже готове?»), що порушує вимогу мати не більше одного питання."
+  }
+}
+
+europe-west4 projects/pocket-lawyer-431614/locations/eu/publishers/google/models/gemini-4-argon 404 0.8 {   "error": {     "code": 404,     "message": "Failed to make GenerateContent request to autorater model projects/pocket-lawyer-431614/locations/eu/publishers/google/models/gemini-4-argon. Autorater model not found. Please check that the model exists and try again.",     "status": "NOT_FOUND"   } }
+europe-west4 projects/pocket-lawyer-431614/locations/europe-west4/publishers/google/models/gemini-4-argon 404 0.8 {   "error": {     "code": 404,     "message": "Failed to make GenerateContent request to autorater model projects/pocket-lawyer-431614/locations/europe-west4/publishers/google/models/gemini-4-argon. Autorater model not found. Please check that the model exists and try again.",     "status": "NOT_FO
+global projects/pocket-lawyer-431614/locations/global/publishers/google/models/gemini-4-argon 200 3.4 {   "pointwiseMetricResult": {     "score": 1,     "explanation": "Відповідь містить рівно одне питання, що відповідає заданому критерію (не більше одного питання)."   } } 
+global projects/pocket-lawyer-431614/locations/eu/publishers/google/models/gemini-4-argon 200 3.7 {   "pointwiseMetricResult": {     "score": 1,     "explanation": "Відповідь містить рівно одне питання, що відповідає заданому критерію (не більше одного питання)."   } } 

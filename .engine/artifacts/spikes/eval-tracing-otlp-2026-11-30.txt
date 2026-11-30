@@ -1,0 +1,9 @@
+trace af32186e18a9001c96b6012d73a3e5d8
+404 {
+404 {
+{"projectId": "pocket-lawyer-431614", "traceId": "af32186e18a9001c96b6012d73a3e5d8", "spans": [{"spanId": "9166924541012849472", "name": "reply", "startTime": "2026-11-30T22:59:20.849983540Z", "endTime": "2026-11-30T22:59:21.048278228Z", "labels": {"telemetry.sdk.name": "opentelemetry", "telemetry.sdk.version": "1.45.1", "service.name": "thinkhow-spike", "service.instance.id": "a566575c-99b1-4a37-8a9c-3c4d5e8523f2", "telemetry.sdk.language": "python", "gcp.project_id": "pocket-lawyer-431614"}}, {"spanId": "4087164570459181444", "name": "router", "startTime": "2026-11-30T22:59:20.850031330Z", "endTime": "2026-11-30T22:59:20.900141699Z", "parentSpanId": "9166924541012849472", "labels": {"telem
+[('reply', None, None), ('router', '9166924541012849472', 'RouterAnswer')]
+
+# P1b — non-string attributes (2026-11-30T23:15Z), trace 034951302404087a9cfad550dc0343f2, Cloud Trace API v1 labels:
+router {'thinkhow.turn': '1', 'thinkhow.search': 'false', 'llm.kind': 'RouterAnswer', 'thinkhow.decision.candidates': '["fde-case","issue-tree"]'}
+# int -> decimal string; bool -> "true"/"false"; list[str] -> compact JSON array string, order kept.
