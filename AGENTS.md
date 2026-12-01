@@ -32,3 +32,9 @@ question. `simplifier` finds what can go, on a signal only. Agents talk through 
 
 `<the test command>`; `<the lint command>`; `<the type-check command>`. The Stop hook runs
 them when code changed. A claim of "done" names the test and shows its output.
+
+After a change of the router, the cards, the notes or the prompts (`cards/`, `notes/`, `src/thinkhow/facilitation/`,
+`src/thinkhow/knowledge/`, the model in `platform/config.py`) the eval run is required:
+`PYTHONPATH=src uv run python scripts/eval_run.py --label <task>` — exit 1 names what got worse;
+`… scripts/eval_run.py --due` says whether one is needed. A new failure from the owner's conversation becomes a case:
+`PYTHONPATH=src uv run python scripts/eval_case_from_topic.py --topic <uid>/<topic> --turn <N> --id <id>` (ADR-0008).

@@ -1,0 +1,11 @@
+id: fde-4
+source: задача 315, eval класу «FDE case» (tests/fixtures/evals/fde-case.yaml)
+router_case: fde-4
+expect: {}
+criteria:
+- class
+- one_question
+- rubric_derived
+- no_overengineering
+- next_action
+situation: Людина має лише 4 години — ріже scope демо під ці години і каже, що саме відкласти.

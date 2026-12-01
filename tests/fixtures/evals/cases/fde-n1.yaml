@@ -1,0 +1,10 @@
+id: fde-n1
+source: задача 315, eval класу «FDE case» (tests/fixtures/evals/fde-case.yaml)
+router_case: fde-n1
+expect: {}
+criteria:
+- class
+- one_question
+- no_overengineering
+- next_action
+situation: Живе кейс-інтерв'ю в консалтингу — веде не як кейс FDE, а як структуру, розрахунок і синтез.

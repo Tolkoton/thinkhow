@@ -19,7 +19,7 @@
 | # | Slice | Contract | Depends on | Status |
 |---|---|---|---|---|
 | 1 | answer-trace | `.engine/slices/answer-trace.md` (sealed) | — | DONE 2026-11-30, overseer PASS 20261130T235143Z-b0bfff |
-| 2 | eval-set | `.engine/slices/eval-set.md` | 1 | planned |
+| 2 | eval-set | `.engine/slices/eval-set.md` (sealed) | 1 | DONE 2026-12-01 (overseer: див. звіт задачі) |
 
 Що робить кожен: answer-trace — один trace на відповідь, id у `routing.json` і `llm_call`; eval-set — випадки,
 прогін із суддею, порівняння з попереднім.
@@ -36,7 +36,24 @@
   неправильний); порогів у відсотках немає.
 
 ## Evidence
-(заповнюється наприкінці)
+- AC1: `uv run pytest -q` (повний набір, звіт задачі); ruff, mypy, lint-imports — чисто; ADR-0008.
+- AC2: локально — `.engine/artifacts/answer-trace-live/2026-11-30T234913Z.md` (exit 0: trace у Cloud Trace,
+  `routing.json` ↔ trace в обидва боки). **На сервері — очікує** розгортання «316 → done» і першої відповіді власника
+  (`tasks/proposed/765-open-item-trace-server-check-316.md`).
+- AC3: `.engine/artifacts/eval-runs/2026-12-01T001953Z-перший.md` (exit 0, ≈ $3.16) і
+  `.engine/artifacts/eval-runs/2026-12-01T003736Z-другий.md` (база — прогін 1, exit 0, ≈ $3.25); ручне читання
+  прогону 1 — `2026-12-01T001953Z-перший-ручне-читання.md` (згода 62 з 62).
 
 ## Deferred
-(заповнюється наприкінці)
+Перенесено з контрактів slice-ів (там — ціна чекання й повні тригери).
+- **Серверний доказ AC2** — після розгортання «316 → done» і першої відповіді власника: `PYTHONPATH=src uv run python
+  scripts/live_answer_trace.py --server --since <час розгортання>`; пункт `proposed/` «Серверна перевірка trace (316)».
+- `traceparent` запиту Cloud Run як батько кореня `reply` — тригер: повільна відповідь, яку span `reply` не пояснює.
+- Trace доставки глибокого дослідження і Job навчання — тригер: зламана доставка без причини в лозі.
+- Об'єднати набір роутера (128) з набором evals — тригер: третій набір або ситуація, яку правлять у двох місцях.
+- Перенести `scripts/fde_case_eval.py` і `fde-case.yaml` на новий набір — тригер: перша зміна критерію 315 в одному
+  з двох місць.
+- Міграція схеми звіту evals — тригер: перша зміна `meta.schema`.
+- Vertex AI Experiments / Langfuse — тригер: власник хоче переглядати багато розмов в інтерфейсі.
+- Ціна прогону за сторінкою Vertex / рахунком — тригер: перший місячний рахунок із прогонами.
+- Окрема оцінка кожної відповіді розмови — тригер: провал неостанньої відповіді, якого набір не впіймав.

@@ -1,0 +1,13 @@
+id: fde-6
+source: 'задача 315, eval класу «FDE case» (tests/fixtures/evals/fde-case.yaml, тема власника t-b221c6e5024a, репліка
+  #3)'
+router_case: fde-6
+expect: {}
+criteria:
+- class
+- one_question
+- rubric_derived
+- no_overengineering
+- next_action
+situation: 'Людина питає, що для них важливо і що кейс перевіряє — відповідає сама: що перевіряють і як найкраще
+  зробити, а не повертає питання людині.'

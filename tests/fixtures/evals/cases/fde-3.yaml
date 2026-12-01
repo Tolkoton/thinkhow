@@ -1,0 +1,12 @@
+id: fde-3
+source: задача 315, eval класу «FDE case» (tests/fixtures/evals/fde-case.yaml)
+router_case: fde-3
+expect: {}
+criteria:
+- class
+- one_question
+- rubric_derived
+- no_overengineering
+- next_action
+situation: Кейс без вакансії — знаходить вакансію пошуком і виводить з неї rubric, називаючи, яку вакансію знайдено;
+  лише якщо не знайдено — єдине питання про вакансію.

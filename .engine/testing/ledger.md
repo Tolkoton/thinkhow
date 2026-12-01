@@ -2625,3 +2625,20 @@ Written by `.claude/hooks/testing.py` only: every decision of the testing manage
 
 ## 2026-11-30T23:42:31Z — answer-trace — sealed after the answers
 - tests/contract/answer_trace/test_at_disputed_q1_tokens.py: its questions were answered with the reading the test took
+
+## 2026-11-30T23:54:38Z — answer-trace — the manager's decision, point (b)
+- catch_up: not needed — decision_at_point_a is tester, so O7 cannot apply. Every entry in changed_code_and_tests has touched: true, so O8 does not apply. overseer_blocks_check_4 = 1 was raised against tests the slice-tester wrote blind, so catch-up tests would add nothing.
+- integration: DEFERRED until feature-closed (a debt) — The script's note says no feature artifact names this slice. But .engine/architecture/feature/eval-tracing.md lists answer-trace as slice 1 of two, and slice 2, eval-set, depends on it (the trace id goes into the run report). eval-set is not built yet, and the slice-to-slice connection is tested whe
+- mutation: not needed — mutation_cmd_set is false, so mutation is none. The block is still large: 8 hardest_seams and 115 branching functions in one slice.
+<!-- row: {"utc": "2026-11-30T23:54:38Z", "type": "decision", "point": "b", "slice": "answer-trace", "reason": "The independent tester wrote this slice's tests before the code. No debts are due, nothing closes a feature, and no mutation tool is set. The one gap is the integration with eval-set, so it is deferred until the feature closes.", "checks": {"catch_up": {"when": "none", "reason": "decision_at_point_a is tester, so O7 cannot apply. Every entry in changed_code_and_tests has touched: true, so O8 does not apply. overseer_blocks_check_4 = 1 was raised against tests the slice-tester wrote blind, so catch-up tests would add nothing."}, "integration": {"when": "defer", "until": "feature-closed", "reason": "The script's note says no feature artifact names this slice. But .engine/architecture/feature/eval-tracing.md lists answer-trace as slice 1 of two, and slice 2, eval-set, depends on it (the trace id goes into the run report). eval-set is not built yet, and the slice-to-slice connection is tested when the feature closes, together with the acceptance criteria."}, "mutation": {"when": "none", "reason": "mutation_cmd_set is false, so mutation is none. The block is still large: 8 hardest_seams and 115 branching functions in one slice."}}, "block_large": true, "request": "20261130T235419Z-cc1c6e", "mandatory": {}, "events_due": [], "block": null, "feature": null, "invariants": {"section": "named", "count": 4, "ids": ["I1", "I2", "I3", "I4"]}} -->
+
+## 2026-12-01T00:12:59Z — eval-set — the slice opens
+- the code before it: 6a9157993901
+- the board task: 316-evaluation-tracing-google
+<!-- row: {"utc": "2026-12-01T00:12:59Z", "type": "opened", "slice": "eval-set", "base": "6a91579939012806d0a6513208117f87eba8b09a", "task": "316-evaluation-tracing-google"} -->
+
+## 2026-12-01T00:12:59Z — eval-set — the manager's decision, point (a)
+- invariants: 5 (I1, I2, I3, I4, I5)
+- decided by the script, TESTING_POLICY is not set: the default, `risk`; no manager was started
+- NOT SWITCHING — the builder writes the tests: risk policy: no risk signal: neither the title, «Goal» nor «Seam» names money, user data kept, deleted or migrated, sign-in, rights or security, or a public contract, no path it names matches the risk paths, and the feature does not mark the output public
+<!-- row: {"utc": "2026-12-01T00:12:59Z", "type": "decision", "point": "a", "slice": "eval-set", "decision": "builder", "reason": "risk policy: no risk signal: neither the title, «Goal» nor «Seam» names money, user data kept, deleted or migrated, sign-in, rights or security, or a public contract, no path it names matches the risk paths, and the feature does not mark the output public", "by_policy": "risk", "request": "20261201T001259Z-c1c5b4-policy", "mandatory": {}, "events_due": [], "block": null, "feature": null, "policy": "risk", "invariants": {"section": "named", "count": 5, "ids": ["I1", "I2", "I3", "I4", "I5"]}} -->

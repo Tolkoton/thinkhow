@@ -19,6 +19,7 @@ import functools
 import json
 import subprocess
 import sys
+import tempfile
 from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
@@ -452,7 +453,7 @@ def main() -> None:
         for c in router_eval.load_cases(router_eval.CASES)
         if str(c["id"]).startswith(PREFIX) and (not args.only or c["id"] in args.only)
     ]
-    storage = LocalStorage(Path(card_conversations.tempfile.mkdtemp(prefix="thinkhow-fde-eval-")))
+    storage = LocalStorage(Path(tempfile.mkdtemp(prefix="thinkhow-fde-eval-")))
     seed(storage, ROOT / "cards")
     knowledge = current(storage)
     settings = router_eval.product_settings()

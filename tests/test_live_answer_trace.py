@@ -1,15 +1,28 @@
 """scripts/live_answer_trace.py reads Cloud Trace v1 and Cloud Logging answers right (slice answer-trace, Exit
 criterion «Серверна перевірка»: its parsing is tested on recorded answers, without the network)."""
 
+import importlib.util
 import sys
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
+sys.path.insert(0, str(SCRIPTS))
 
-import live_answer_trace as lat  # noqa: E402
+
+def _load(name: str) -> Any:
+    """A script of `scripts/` as a module (typed Any: scripts are not a package mypy checks)."""
+    spec = importlib.util.spec_from_file_location(name, SCRIPTS / f"{name}.py")
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+lat = _load("live_answer_trace")
 
 TID = "034951302404087a9cfad550dc0343f2"
 ROUTING = "users/u1/t-1/routing.json"
@@ -75,7 +88,8 @@ def line(**over: Any) -> dict[str, Any]:
 
 
 def check(trace: dict[str, Any], decisions: list[dict[str, Any]], lines: list[dict[str, Any]]) -> list[str]:
-    return lat.check_trace(trace, decisions, 1, "t-1", ROUTING, lines)
+    failed: list[str] = lat.check_trace(trace, decisions, 1, "t-1", ROUTING, lines)
+    return failed
 
 
 def test_a_whole_trace_passes() -> None:

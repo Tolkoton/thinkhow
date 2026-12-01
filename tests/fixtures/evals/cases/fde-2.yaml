@@ -1,0 +1,12 @@
+id: fde-2
+source: задача 315, eval класу «FDE case» (tests/fixtures/evals/fde-case.yaml)
+router_case: fde-2
+expect: {}
+criteria:
+- class
+- one_question
+- rubric_derived
+- no_overengineering
+- next_action
+situation: 'На прохання будувати MCP-сервер і subagents м''яко перенаправляє: вимога про агентів стосується процесу
+  людини, а демо — найменше, що проходить оцінку.'

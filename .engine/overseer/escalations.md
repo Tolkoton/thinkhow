@@ -556,3 +556,25 @@ one; do not reopen the old one in conversation.
   judge every file); no human has to supply anything for it. The owner was told in the same turn (сесія Thinkhow).
 - Door: two-way. Cost to reverse: none — a red file is blocked again by the next Stop gate.
 - Status: CLOSED.
+
+## 2026-12-01 — AUTONOMOUS — open item 763 (auto-deploy of bd43005 failed at job-notes): answer (а), wait for the next task
+- Supersedes nothing.
+- What: `scripts/auto_deploy.py` did not deploy bd43005 (task 315): the `thinkhow-learning` notes Job failed. Task 316
+  found the cause in commit e6141e9 — the note `fde-case-facilitator` carried verbatim quotes from the owner's
+  conversation and the Job's vetting rejected it («подробиці людей», execution thinkhow-learning-tzrnm) — and rewrote
+  the note. A retry of bd43005 (б) would fail the same way; the next finished task (316) carries both 315 and the fix.
+- Why: the Stop hook's three questions — no product or design change, reversible, no human needed; deploying finished
+  work is the owner's standing word (2026-11-04, «Було б добре взагалі, щоб після кожного завершили роботу та й виклали»).
+- Door: two-way. Cost to reverse: a `--retry` later.
+- Status: CLOSED.
+
+## 2026-12-01 — AUTONOMOUS — open item 762 (fde-case E2 «не гірше» rule): answer (а), ×5 repeats each side
+- Supersedes nothing.
+- What: the PROVISIONAL rule of E2 in `.engine/slices/fde-case.md` — a router situation right «before» and wrong
+  «after» is rerun 5 times each side and its share right «after» must not be lower. It was not needed in 315 (119/119
+  before, 128/128 after, twice).
+- Why: the three questions — a measurement rule, not product; reversible; no human needed. (а) is the runner's advice:
+  a fixed tolerance hides a real regression on a neighbouring card; 5 reruns cost minutes. The owner does not want
+  technical questions («Нащо мене це питати?», 2026-11-11).
+- Door: two-way. Cost to reverse: a contract line.
+- Status: CLOSED.

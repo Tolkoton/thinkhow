@@ -657,3 +657,15 @@
   `reply` around `_answer`, `finally` flush, new decisions stamped; `web/app.py` configures; `tests/conftest.py` resets
 - Live: `scripts/live_answer_trace.py` → `.engine/artifacts/answer-trace-live/2026-11-30T234913Z.md` (exit 0);
   `--server` waits for the first deploy of «316 → done» and the owner's first reply after it
+
+## Slice eval-set — task 316 (DONE 2026-12-01)
+
+- Contract: `.engine/slices/eval-set.md` (sealed; the builder's tests, test first — `testing.py` risk policy:
+  `tests/test_eval_run.py`, `tests/test_eval_case_from_topic.py`)
+- Data: `tests/fixtures/evals/criteria.yaml` (11 criteria), `tests/fixtures/evals/cases/*.yaml` (11 cases: fde-1…6,
+  fde-n1…n3 via `router_case`; `owner-t-84d1517cb1c1` (310); `owner-t-d824f508a729` (301) built from the bucket)
+- Scripts: `scripts/eval_run.py` (stand with tracing, Gen AI evaluation service judge at `global`, base = latest full
+  run, `meta.known`/`meta.open`, one confirming retry, exit 0/1/2, `--due`), `scripts/eval_case_from_topic.py`
+  (owner's uid only); AGENTS.md «Verifying a change»; `fde_case_eval.py` imports `tempfile` itself (mypy)
+- Live: `.engine/artifacts/eval-runs/2026-12-01T001953Z-перший.md` (exit 0, $3.16 estimate) + hand read 62/62;
+  `…/2026-12-01T003736Z-другий.md` (base run 1, exit 0, fde-n3 situation dropped — retry did not confirm, $3.25)
