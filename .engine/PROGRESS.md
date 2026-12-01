@@ -668,4 +668,6 @@
   run, `meta.known`/`meta.open`, one confirming retry, exit 0/1/2, `--due`), `scripts/eval_case_from_topic.py`
   (owner's uid only); AGENTS.md «Verifying a change»; `fde_case_eval.py` imports `tempfile` itself (mypy)
 - Live: `.engine/artifacts/eval-runs/2026-12-01T001953Z-перший.md` (exit 0, $3.16 estimate) + hand read 62/62;
-  `…/2026-12-01T003736Z-другий.md` (base run 1, exit 0, fde-n3 situation dropped — retry did not confirm, $3.25)
+  `…/2026-12-01T003736Z-другий.md` (base run 1, exit 0, fde-n3 situation dropped — retry did not confirm, $3.25);
+  `…/2026-12-01T013438Z-третій.md` on the final code (base run 2, exit 1: fde-n1, fde-n3 situation confirmed on an
+  unchanged product — variance; hand read beside it), $3.47. Catch-up tests 59 (tester), block tests 5 (tester)
