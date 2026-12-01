@@ -441,3 +441,8 @@
 - Record: tasks/done/763-open-item-auto-deploy-bd43005/report.md
 - Reason: Every reference I could check is correct: the journal line, commit e6141e9 and its subject, bd43005, 72748c5, a4ab1be, and the AUTONOMOUS entry. The one «Що зробити» item (carry out the answer and record it) is done, the owner's question was a real fork with options and advice and is now answered, and engine terms in the report stay in English. The dry-run output, the cron interval and the merge-base results were never recorded anywhere, so I could not check them.
 - Request: 20261201T022254Z-2deba9 (attempt 1)
+
+## 2026-12-01T02:24:32Z — 428-cleanup-2026-11-28 — READER_PASS
+- Record: tasks/done/428-cleanup-2026-11-28/report.md
+- Reason: Every reference I could check is correct: the nightly output copy, the metrics lines for fd5079d and b19b31d, the 41 signals from report 427, and the six spend-limit attempts. The report answers all four items of «Що зробити» and both «Готово, коли» conditions. It has no open question for the owner, and the engine terms in it are in English.
+- Request: 20261201T022410Z-7d2f19 (attempt 1)
