@@ -18,8 +18,11 @@
 ## Slices (DAG)
 | # | Slice | Contract | Depends on | Status |
 |---|---|---|---|---|
-| 1 | answer-trace — один trace на відповідь, id у `routing.json` і `llm_call` | `.engine/slices/answer-trace.md` | — | planned |
-| 2 | eval-set — випадки, прогін із суддею, порівняння з попереднім | `.engine/slices/eval-set.md` | 1 (id trace у звіті прогону) | planned |
+| 1 | answer-trace | `.engine/slices/answer-trace.md` (sealed) | — | DONE 2026-11-30, overseer PASS 20261130T235143Z-b0bfff |
+| 2 | eval-set | `.engine/slices/eval-set.md` | 1 | planned |
+
+Що робить кожен: answer-trace — один trace на відповідь, id у `routing.json` і `llm_call`; eval-set — випадки,
+прогін із суддею, порівняння з попереднім.
 
 Чому два: slice 1 — робочий код продукту (`src/`), його доказ — trace живої відповіді; slice 2 — інструмент розробки
 (`scripts/`, `tests/fixtures/evals/`), його доказ — звіт прогону. Різні шви, різні живі докази; зв'язок між ними —
