@@ -431,3 +431,8 @@
 - Record: tasks/done/427-cleanup-2026-11-27/report.md
 - Reason: All four questions hold. The nightly output, the metrics figures and the commits the report cites match the files and the git reflog. Each of the four «Що зробити» items is answered. There is no open question for the owner, and the technical terms are in English.
 - Request: 20261127T164834Z-6fc56c (attempt 1)
+
+## 2026-12-01T02:22:01Z — 762-open-item-fde-case-e2-repeats — READER_PASS
+- Record: tasks/done/762-open-item-fde-case-e2-repeats/report.md
+- Reason: All four questions hold. The references I could open say what the report says. The task's one item (carry out the answer (а), record it in the report, close the task) is done in the ADR-0008 addendum and the report. No owner question is left open. The text the owner reads keeps technical terms in English (commit, slice, escalation, Stop hook, approval).
+- Request: 20261201T022134Z-8af463 (attempt 1)
