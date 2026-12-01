@@ -9,6 +9,9 @@ from typing import Any
 import pytest
 import yaml
 
+from thinkhow.workspace import conversation as conv_file
+from thinkhow.workspace.documents import DocumentEntry, DocumentsFile
+
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 
@@ -24,9 +27,6 @@ def _load(name: str) -> Any:
 
 
 ect = _load("eval_case_from_topic")
-
-from thinkhow.workspace import conversation as conv_file  # noqa: E402
-from thinkhow.workspace.documents import DocumentEntry, DocumentsFile  # noqa: E402
 
 OWNER = ect.OWNER_UID
 T = datetime(2026, 11, 1, 10, 0, tzinfo=UTC)

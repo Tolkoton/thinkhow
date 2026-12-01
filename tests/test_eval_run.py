@@ -448,7 +448,7 @@ class Session:
         self.answers = list(answers)
         self.calls: list[tuple[str, dict[str, Any]]] = []
 
-    def post(self, url: str, json: dict[str, Any], timeout: float) -> Response:  # noqa: A002
+    def post(self, url: str, json: dict[str, Any], timeout: float) -> Response:
         self.calls.append((url, json))
         return self.answers[min(len(self.calls) - 1, len(self.answers) - 1)]
 
