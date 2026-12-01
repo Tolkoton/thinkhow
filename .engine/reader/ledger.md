@@ -436,3 +436,8 @@
 - Record: tasks/done/762-open-item-fde-case-e2-repeats/report.md
 - Reason: All four questions hold. The references I could open say what the report says. The task's one item (carry out the answer (а), record it in the report, close the task) is done in the ADR-0008 addendum and the report. No owner question is left open. The text the owner reads keeps technical terms in English (commit, slice, escalation, Stop hook, approval).
 - Request: 20261201T022134Z-8af463 (attempt 1)
+
+## 2026-12-01T02:23:20Z — 763-open-item-auto-deploy-bd43005 — READER_PASS
+- Record: tasks/done/763-open-item-auto-deploy-bd43005/report.md
+- Reason: Every reference I could check is correct: the journal line, commit e6141e9 and its subject, bd43005, 72748c5, a4ab1be, and the AUTONOMOUS entry. The one «Що зробити» item (carry out the answer and record it) is done, the owner's question was a real fork with options and advice and is now answered, and engine terms in the report stay in English. The dry-run output, the cron interval and the merge-base results were never recorded anywhere, so I could not check them.
+- Request: 20261201T022254Z-2deba9 (attempt 1)
