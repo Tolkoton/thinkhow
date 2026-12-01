@@ -446,3 +446,8 @@
 - Record: tasks/done/428-cleanup-2026-11-28/report.md
 - Reason: Every reference I could check is correct: the nightly output copy, the metrics lines for fd5079d and b19b31d, the 41 signals from report 427, and the six spend-limit attempts. The report answers all four items of «Що зробити» and both «Готово, коли» conditions. It has no open question for the owner, and the engine terms in it are in English.
 - Request: 20261201T022410Z-7d2f19 (attempt 1)
+
+## 2026-12-01T02:25:33Z — 429-cleanup-2026-12-01 — READER_PASS
+- Record: tasks/done/429-cleanup-2026-12-01/report.md
+- Reason: The nightly output quoted in the report matches the saved file. The metrics lines for b19b31d and e9f0cba exist with the stated totals. Each of the four «Що зробити» items is answered (no SIMPLIFIER CALL, so nothing was removed and nothing was routed). There are no open questions for the owner, and the engine terms stay in English.
+- Request: 20261201T022519Z-0a2580 (attempt 1)
