@@ -2671,3 +2671,8 @@ Written by `.claude/hooks/testing.py` only: every decision of the testing manage
 ## 2026-12-01T01:29:50Z — eval-set — sealed after the answers
 - tests/contract/eval_set/test_es_disputed_q1_draft_without_criteria.py: its questions were answered with the reading the test took
 - tests/contract/eval_set/test_es_disputed_q2_char_fallback_named.py: its questions were answered with the reading the test took
+
+## 2026-12-01T01:34:25Z — eval-set — the tester's hand-in (block)
+- 5 test(s), one per behaviour; sealed: tests/contract/eval_set_block/test_esb_block.py
+- the code exists: every test passes; what each would catch is written in the hand-in
+<!-- row: {"utc": "2026-12-01T01:34:25Z", "type": "handin", "slice": "eval-set", "mode": "block", "accepted": true, "request": "20261201T012954Z-4e2f73", "expect": "recorded", "questions": [], "sealed": ["tests/contract/eval_set_block/test_esb_block.py"], "held": {}, "failing": []} -->
