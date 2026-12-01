@@ -239,7 +239,10 @@ def first_card(decisions: Sequence[dict[str, Any]]) -> str | None:
         return d.get("card_id")
     if d.get("kind") in ("offer", "ask"):
         candidates = d.get("candidates") or []
-        return str(candidates[0]["card_id"]) if candidates else None
+        if not candidates:
+            return None
+        first = candidates[0]  # routing.json keeps {card_id, why}; a report row keeps the card id alone
+        return str(first["card_id"] if isinstance(first, dict) else first)
     return None
 
 
@@ -345,7 +348,7 @@ def evaluate(
     row: dict[str, Any] = {
         "id": case.id,
         "status": driven.status,
-        "router": [_decision(d) for d in driven.decisions],
+        "router": _decision(driven.decisions[0]) if driven.decisions else None,
         "router_ok": router_ok(case.expect, driven.decisions) if driven.status == "ok" else None,
         "scores": {cid: None for cid, _ in checks},
         "reasons": {},
@@ -386,8 +389,8 @@ def _count_judge(costs: Costs, count: Callable[[str], int], prompt: str, explana
             costs.judge_in += count(prompt)
             costs.judge_out += count(explanation) if explanation else 0
             return
-        except Exception:  # noqa: BLE001 — count_tokens unavailable: characters / 4, and the report says so
-            costs.method = "chars/4"
+        except Exception:  # noqa: BLE001 — count_tokens unavailable: символи / 4, and the report says so
+            costs.method = "символи / 4"
     costs.judge_in += len(prompt) // 4
     costs.judge_out += len(explanation) // 4
 
@@ -404,7 +407,7 @@ def draft_row(case: Case) -> dict[str, Any]:
     return {
         "id": case.id,
         "status": "draft",
-        "router": [],
+        "router": None,
         "router_ok": None,
         "scores": {},
         "reasons": {},
@@ -712,7 +715,7 @@ def render(
     ]
     for row in rows:
         scores = ", ".join(f"{k} {'—' if v is None else v}" for k, v in (row.get("scores") or {}).items())
-        first = first_card(row.get("router") or []) if row.get("router") else None
+        first = first_card([row["router"]]) if row.get("router") else None
         lines.append(
             f"| `{row['id']}` | {row['status']}{' (повтор)' if row.get('retried') else ''} | "
             f"{first or '—'} | "

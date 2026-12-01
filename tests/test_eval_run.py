@@ -539,7 +539,7 @@ def test_a_token_counter_that_fails_falls_back_to_characters(tmp_path: Path) -> 
         raise RuntimeError("no count_tokens")
 
     result = go(tmp_path, [case("a")], count=broken)
-    assert report(result)["meta"]["cost"]["judge"]["method"] == "chars/4"
+    assert report(result)["meta"]["cost"]["judge"]["method"] == "символи / 4"
 
 
 def test_a_second_report_at_the_same_time_gets_a_suffix(tmp_path: Path) -> None:
