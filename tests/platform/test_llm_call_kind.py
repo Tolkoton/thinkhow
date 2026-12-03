@@ -26,16 +26,26 @@ def response(text: str) -> types.GenerateContentResponse:
 
 
 class TimedGemini:
-    """A Gemini on a fake clock: a stream thinks `think_s` before its first chunk, each chunk takes 1 s."""
+    """A Gemini on a fake clock: a stream thinks `think_s` before its first chunk, each chunk takes 1 s.
+    A hung stream fails before its first chunk; a broken one sends a chunk after 2 s, before any reply
+    text, then fails."""
 
-    def __init__(self, raw: str, think_s: float = 0.0, hung_streams: int = 0) -> None:
+    def __init__(
+        self, raw: str, think_s: float = 0.0, hung_streams: int = 0, broken_streams: int = 0
+    ) -> None:
         self.now, self.raw, self.think_s, self.hung_streams = 0.0, raw, think_s, hung_streams
+        self.broken_streams = broken_streams
         self.models = self
 
     def generate_content_stream(self, model: str, contents: Any, config: Any) -> Iterator[Any]:
         return self._chunks()
 
     def _chunks(self) -> Iterator[Any]:
+        if self.broken_streams:
+            self.broken_streams -= 1
+            self.now += 2.0
+            yield response(self.raw[:5])
+            raise httpx.ReadTimeout("no next chunk from Gemini")
         self.now += self.think_s
         if self.hung_streams:
             self.hung_streams -= 1
@@ -73,6 +83,16 @@ def test_the_time_to_the_first_chunk_is_that_of_the_attempt_that_answered(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     client = TimedGemini(PLAN, think_s=20.0, hung_streams=1)
+    list(llm(client).stream_json("sys", TURNS, DeepIntro, None))
+    [line] = calls(capsys)
+    assert line["attempts"] == 2
+    assert line["first_chunk_ms"] == 20000
+
+
+def test_a_first_chunk_of_an_attempt_that_failed_before_the_reply_is_not_the_one_logged(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    client = TimedGemini(PLAN, think_s=20.0, broken_streams=1)
     list(llm(client).stream_json("sys", TURNS, DeepIntro, None))
     [line] = calls(capsys)
     assert line["attempts"] == 2
