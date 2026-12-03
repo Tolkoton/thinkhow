@@ -506,3 +506,8 @@
 - Record: tasks/done/767-open-item-eval-situation-repeats/report.md
 - Reason: All four questions hold. The references I checked say what the report claims. The contract re-plan was not done, and the report says why and points to the AUTONOMOUS entry. The fde-n1 situation text was clarified and two runs back it. There is no open question for the owner, and the engine terms are in English.
 - Request: 20261203T095432Z-ae677f (attempt 2)
+
+## 2026-12-03T09:57:59Z — 431-cleanup-2026-12-03 — READER_PASS
+- Record: tasks/done/431-cleanup-2026-12-03/report.md
+- Reason: The references I could check say what the report says they say. All four «Що зробити» items have an answer, the report raises no question for the owner, and the technical terms the owner reads are in English (nightly, simplifier, commit, subagent).
+- Request: 20261203T095739Z-1d7961 (attempt 1)
