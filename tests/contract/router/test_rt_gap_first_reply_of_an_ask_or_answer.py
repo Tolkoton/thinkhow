@@ -13,7 +13,18 @@ from __future__ import annotations
 import json
 from typing import Any, cast
 
-from rt_fakes import RouterLlm, ask, choose, context, d_ask, events, fac_answer, knowledge, router_raw
+from rt_fakes import (
+    RouterLlm,
+    ask,
+    choose,
+    context,
+    d_ask,
+    deltas,
+    events,
+    fac_answer,
+    knowledge,
+    router_raw,
+)
 
 from thinkhow.facilitation.respond import FIRST_REPLY_LINE, respond
 from thinkhow.facilitation.types import Decision, Turn
@@ -78,3 +89,18 @@ def test_a_later_ask_carries_no_first_reply_line() -> None:
     llm = RouterLlm(generate=[ask()])
     list(respond(context((d_ask(1),), turn_no=3, history=history), knowledge(), cast(Any, llm)))
     assert FIRST_REPLY_LINE not in llm.router_calls[0].frame
+
+
+def test_a_topic_opened_by_a_choose_carries_the_line_once_per_call_and_shows_only_the_facilitator() -> None:
+    """Task 748 (test gap from 728): on turn 1 the router chooses, so the facilitator's reply is the topic's
+    first. The router's frame and the facilitator's frame each carry the line exactly once — never doubled —
+    and the person sees the facilitator's reply alone."""
+    reply = "Цей спосіб допомагає побачити варіанти поруч. Що для вас тут головне?"
+    llm = RouterLlm(generate=[choose("alpha")], streams=[fac_answer(reply, "a_one")])
+    items = list(respond(context((), turn_no=1, history=[]), knowledge(), cast(Any, llm)))
+    assert [d.kind for d in events(items)] == ["choose"]
+    (router_call,) = llm.router_calls
+    (stream_call,) = llm.stream_calls
+    assert router_call.frame.count(FIRST_REPLY_LINE) == 1, "the router's frame carries the line not once"
+    assert stream_call.frame.count(FIRST_REPLY_LINE) == 1, "the facilitator's frame carries the line not once"
+    assert "".join(d.text for d in deltas(items)) == reply, "the person must see the facilitator's reply only"
