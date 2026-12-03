@@ -481,3 +481,8 @@
 - Record: tasks/done/759-open-item-test-gap-update-only-retry-keeps-300/report.md
 - Reason: All four checks pass. The test the report describes is at tests/platform/test_measured_limits.py:181-188 and does what the report says. It covers the task's one «Що зробити» item, using the second of the two options the task names. The commit and the overseer ID check out, there is no open question for the owner, and the technical terms are in English.
 - Request: 20261203T052757Z-772fed (attempt 1)
+
+## 2026-12-03T05:42:12Z — 760-open-item-playwright-pin-1-65 — READER_PASS
+- Record: tasks/done/760-open-item-playwright-pin-1-65/report.md
+- Reason: All four questions hold. The references I could check are correct: the pin in pyproject.toml, the lock entry, the three uv run lines, the unsealed catch-up helpers, the 1.65.3 seen by the 2026-12-03 maintenance run, and the f8e999f/task 308 link. Every item of «Що зробити» is done or explained (the pin is >=1.65.2 rather than == and the report says why; no re-seal was needed because the helpers are not sealed). There is no open question, and the engine terms in the report are in English.
+- Request: 20261203T054137Z-5e6670 (attempt 1)
