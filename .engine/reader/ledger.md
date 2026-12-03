@@ -456,3 +456,8 @@
 - Record: tasks/done/745-open-item-test-gap-a-test-that-a-long-schema-deepr/report.md
 - Reason: Every reference I could check matches. The new tests are in the file. The getattr fallback and Settings.llm_timeout_s are where the report puts them. DeepReport no longer exists in src. Commit efa8db6 is in the task's commits, and 12 + 2 tests gives the reported 14. The task's only «Що зробити» item is answered: both runs are shown, the code is unchanged and the fast suite is reported. There is no open question for the owner, and the engine terms (overseer, runner, hook, schema, commit) stay in English.
 - Request: 20261203T044358Z-743399 (attempt 1)
+
+## 2026-12-03T04:52:45Z — 748-open-item-test-gap-on-turn-1-when-the-router-answe — READER_PASS
+- Record: tasks/done/748-open-item-test-gap-on-turn-1-when-the-router-answe/report.md
+- Reason: All four questions hold. Every reference I could check says what the report claims. The one item of «Що зробити» is answered: the test was added, red runs are shown for each named defect plus a green run, the code is unchanged and the fast suite was run. There are no open questions for the owner, and the engine terms in the report are in English.
+- Request: 20261203T045228Z-5f700d (attempt 1)
