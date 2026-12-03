@@ -19,9 +19,9 @@ from pydantic import BaseModel
 
 from thinkhow.facilitation.answer import answer_fact
 from thinkhow.facilitation.deep import consent
-from thinkhow.facilitation.respond import _routed, answer_schema
+from thinkhow.facilitation.respond import _routed, answer_schema, update_schema
 from thinkhow.facilitation.steps import recognize_step
-from thinkhow.facilitation.types import FactAnswer
+from thinkhow.facilitation.types import FactAnswer, FactUpdate
 from thinkhow.platform.config import Settings
 from thinkhow.platform.llm import KnowledgeRev, Turn, VertexLlm
 
@@ -162,3 +162,27 @@ def test_a_call_as_long_as_the_research_report_is_not_cut() -> None:
     got = production_llm(client).generate_json("sys", [Turn("user", "питання")], LongReport, None)
     assert got.report == "Звіт."
     assert client.now == pytest.approx(LONGEST_REPORT_S)
+
+
+ONLY_UPDATE = '{"current_phase_id": null, "phase_exit_met": false, "map_updates": []}'
+ONLY_FACT_UPDATE = '{"map_updates": []}'
+LONG_RETRY_S = 250.0  # longer than the streams' 180 s, inside the instance's 300 s
+
+
+def update_only_retries() -> list[tuple[type[BaseModel], str]]:
+    """The schemas of settle.py's update-only retry: not streamed, not under the streams' 180 s (task 759)."""
+    return [
+        (update_schema(fa.ALPHA), ONLY_UPDATE),
+        (_routed(fa.ALPHA)[1], ONLY_UPDATE),
+        (FactUpdate, ONLY_FACT_UPDATE),
+    ]
+
+
+@pytest.mark.parametrize("schema, raw", update_only_retries(), ids=lambda s: getattr(s, "__name__", "raw"))
+def test_an_update_only_retry_keeps_the_instance_limit_of_five_minutes(
+    schema: type[BaseModel], raw: str
+) -> None:
+    client = SlowGemini(raw, [LONG_RETRY_S, ANSWER_S])  # cut, it would be asked again
+    production_llm(client).generate_json("sys", [Turn("user", "питання")], schema, None)
+    cut = f"a {LONG_RETRY_S:.0f} s retry was cut at {client.now:.0f} s"
+    assert client.now == pytest.approx(LONG_RETRY_S), cut
