@@ -486,3 +486,8 @@
 - Record: tasks/done/760-open-item-playwright-pin-1-65/report.md
 - Reason: All four questions hold. The references I could check are correct: the pin in pyproject.toml, the lock entry, the three uv run lines, the unsealed catch-up helpers, the 1.65.3 seen by the 2026-12-03 maintenance run, and the f8e999f/task 308 link. Every item of «Що зробити» is done or explained (the pin is >=1.65.2 rather than == and the report says why; no re-seal was needed because the helpers are not sealed). There is no open question, and the engine terms in the report are in English.
 - Request: 20261203T054137Z-5e6670 (attempt 1)
+
+## 2026-12-03T09:27:07Z — 761-open-item-du-catchup-smoke-flaky — READER_PASS
+- Record: tasks/done/761-open-item-du-catchup-smoke-flaky/report.md
+- Reason: All four questions hold. Every file and line reference I could open says what the report and the engine note claim. Each of the three «Що зробити» items has an answer: reproduction was done but did not reproduce, no condition was found and the likeliest one is named as unproven, and the cause was not removed, with the reason given. There is no open question for the owner, and the engine terms stay in English.
+- Request: 20261203T092633Z-e49dbb (attempt 1)
