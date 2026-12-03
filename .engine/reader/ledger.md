@@ -516,3 +516,8 @@
 - Record: tasks/done/770-open-item-auto-deploy-d067a9c/report.md
 - Reason: Every reference I could check matches: the journal lines, Сонько's --retry output, commit 9e9b150 and the proposal file 771. The only item in «Що зробити» was to carry out the answer (б) and record it, and the report does both. No open question is left for the owner, and the technical terms are in English. The checks at 10:50Z (describe and dry-run) were never recorded anywhere, so I could not verify them.
 - Request: 20261203T105103Z-13be2e (attempt 1)
+
+## 2026-12-03T11:21:06Z — 430-maintain-2026-12-03 — READER_PASS
+- Record: tasks/done/430-maintain-2026-12-03/report.md
+- Reason: I checked every reference I could and each one says what the report claims. Every item of «Що зробити» and «Готово, коли» is answered: the maintain report is written; the memory clean-up is reported as «ще не час» and the earlier queue clean-up is described; the update question was asked and carried out. The only questions for the owner have both been answered «так», so none is open. The terms the owner reads (gate, commit, runner, overseer, typecheck) are in English.
+- Request: 20261203T112037Z-f41ad1 (attempt 1)
