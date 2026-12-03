@@ -578,3 +578,23 @@ one; do not reopen the old one in conversation.
   technical questions («Нащо мене це питати?», 2026-11-11).
 - Door: two-way. Cost to reverse: a contract line.
 - Status: CLOSED.
+
+## 2026-12-03 — AUTONOMOUS — open item 767 (eval situation repeats): no contract change; fde-n1 situation text clarified
+- Supersedes nothing.
+- What: the item proposed re-planning the sealed `eval-set` contract so a fall is confirmed only by k of n repeats
+  (e.g. 2 of 3), and clarifying the situation of `fde-n1`. Premise shown false by the item's own run: in run 3
+  (`.engine/artifacts/eval-runs/2026-12-01T013438Z-третій.json`) both `fde-n1` and `fde-n3` situation were 0 in the
+  first pass AND 0 in the repeat — two zeros, already «2 of 3», so the rule would have given the same exit 1. `fde-n3`
+  was a real product failure (hand reading agreed with the judge); `fde-n1` was the judge reading «розрахунок і
+  синтез» as a demand on the first answer — a case wording defect, not noise. Done: only the `situation` of
+  `tests/fixtures/evals/cases/fde-n1.yaml` (case file, not the sealed contract) now says the first answer leads as
+  the problem's structure and calculation and synthesis are later steps. Not done: the contract change (no reseal
+  question; it would also make the pending reseal of 766 stale — same file, sha256 in its action line).
+- Why: the three questions — a measurement detail, not product; reversible; no human needed. A k-of-n rule costs
+  ×1.5–2 on every fall and the evidence it was proposed on does not need it.
+  Also: «2 of 3» counting the first pass is never laxer than the rule in force (first 0 + repeat 0 confirms under
+  both; first 0 + repeat 1 is unconfirmed now and would go to a third pass) — it can only add alarms. A rule that
+  removes false alarms must demand more zeros (first 0 and two repeats 0), i.e. ×2 cost on every fall.
+- Door: two-way. Cost to reverse: one line of a case file; a stricter confirmation can still be proposed when a run
+  shows a confirmed fall that a hand reading calls noise.
+- Status: CLOSED.

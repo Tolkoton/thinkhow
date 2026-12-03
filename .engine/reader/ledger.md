@@ -496,3 +496,13 @@
 - Record: tasks/done/764-open-item-test-gap-a-test-that-posts-reply-through/report.md
 - Reason: All four questions hold. The references I could check say what the report claims. The one item in «Що зробити» is answered: a new test with a green run and a red run under mutation, production code left unchanged, and the full suite run. The report has no open questions for the owner, and the engine terms in it are in English.
 - Request: 20261203T093741Z-8e9f18 (attempt 1)
+
+## 2026-12-03T09:54:27Z — 767-open-item-eval-situation-repeats — READER_BLOCK
+- Record: tasks/done/767-open-item-eval-situation-repeats/report.md
+- Reason: Question 1 fails: two counts in «Відкладене» disagree with the eval-run files they cite. For fde-n3 situation, runs 1–3 hold five evaluations, not six. For fde-n1 one_question, the first pass in run 3 scored 1, so «0 стабільно у прогонах 1–3» is false. Questions 2–4 hold: both items of «Що зробити» are answered (the case text is clarified; the k-of-n contract change is declined with reasons and an AUTONOMOUS entry), there are no open owner questions, and the engine terms are in English.
+- Request: 20261203T095342Z-8d7fda (attempt 1)
+
+## 2026-12-03T09:55:07Z — 767-open-item-eval-situation-repeats — READER_PASS
+- Record: tasks/done/767-open-item-eval-situation-repeats/report.md
+- Reason: All four questions hold. The references I checked say what the report claims. The contract re-plan was not done, and the report says why and points to the AUTONOMOUS entry. The fde-n1 situation text was clarified and two runs back it. There is no open question for the owner, and the engine terms are in English.
+- Request: 20261203T095432Z-ae677f (attempt 2)
