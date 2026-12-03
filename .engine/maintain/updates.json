@@ -1,45 +1,33 @@
 {
   "updates": [
     {
-      "name": "google-cloud-storage",
-      "current": "3.17.1",
-      "latest": "3.17.2",
+      "name": "opentelemetry-exporter-otlp-proto-http",
+      "current": "1.45.1",
+      "latest": "1.45.3",
       "kind": "patch"
     },
     {
-      "name": "pydantic",
-      "current": "2.14.3",
-      "latest": "2.14.4",
-      "kind": "patch"
-    },
-    {
-      "name": "pyyaml",
-      "current": "6.0.3",
-      "latest": "6.0.4",
-      "kind": "patch"
-    },
-    {
-      "name": "ruff",
-      "current": "0.17.5",
-      "latest": "0.17.6",
+      "name": "opentelemetry-sdk",
+      "current": "1.45.1",
+      "latest": "1.45.3",
       "kind": "patch"
     },
     {
       "name": "google-auth[requests]",
       "current": "2.62.2",
-      "latest": "2.63.1",
+      "latest": "2.63.2",
       "kind": "minor"
     },
     {
-      "name": "import-linter",
-      "current": "2.16",
-      "latest": "2.17",
+      "name": "httpx2",
+      "current": "2.16.2",
+      "latest": "2.17.0",
       "kind": "minor"
     },
     {
       "name": "playwright",
       "current": "1.64.1",
-      "latest": "1.65.2",
+      "latest": "1.65.3",
       "kind": "minor"
     }
   ]
