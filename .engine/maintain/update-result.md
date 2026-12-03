@@ -1,11 +1,9 @@
 # Оновлення залежностей: що вийшло
 
-Перелік: `.engine/maintain/updates.json` (9661b28c60f218ec993427ea6d363328d2453d08e4d00eb634c08d7f1b4a69a9). Написав `owner_action.py update-deps` — runner за відповіддю власника «так».
+Перелік: `.engine/maintain/updates.json` (8ef882b839757e14a3be09e096b3d92831adcc8459825b3415e296da17faa76e). Написав `owner_action.py update-deps` — runner за відповіддю власника «так».
 
-Нічого не оновлено: перевірки не зелені ще до оновлень, тож зламане оновлення не відрізнити від старої біди:
-```
-gate[ci] 2 finding(s), exit 2
-  block scripts/live_answer_trace.py:203 [typecheck] error: Call to untyped function "AuthorizedSession" in typed context  [no-untyped-call]
-  block scripts/live_fde_case.py:114 [typecheck] error: Module "card_conversations" does not explicitly export attribute "tempfile"  [attr-defined]
-```
+Оновлено 6 з 6.
 
+- `opentelemetry-exporter-otlp-proto-http` 1.45.1 → 1.45.3, `opentelemetry-sdk` 1.45.1 → 1.45.3, `playwright` 1.65.2 → 1.65.3, `pydantic-settings` 2.16.3 → 2.16.4 — оновлено, перевірки зелені, commit `a9526b6`.
+- `google-auth[requests]` 2.62.2 → 2.63.2 — оновлено, перевірки зелені, commit `c2f2c7b`.
+- `httpx2` 2.16.2 → 2.17.0 — оновлено, перевірки зелені, commit `9d67d63`.
