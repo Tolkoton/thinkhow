@@ -140,3 +140,25 @@ def test_a_deep_consent_that_hangs_twice_is_given_up_within_a_minute_each_time()
     got = consent(fa.context(()), production_llm(client), KnowledgeRev(3, 7))
     assert got == "yes"
     assert client.now <= 2 * 60 + BACKOFF_S + ANSWER_S, f"the person waited {client.now:.0f} s"
+
+
+class LongReport(BaseModel):
+    """A schema without its own `llm_timeout_s`, as the research report's: the instance limit applies."""
+
+    report: str
+
+
+LONGEST_REPORT_S = 194.0  # the legitimate research report the instance limit is sized for (task 313)
+
+
+def test_a_schema_without_its_own_limit_gets_the_whole_instance_limit_of_five_minutes() -> None:
+    config = production_llm(SlowGemini("{}", []))._config("sys", LongReport)
+    assert config.http_options is not None
+    assert config.http_options.timeout == 300_000
+
+
+def test_a_call_as_long_as_the_research_report_is_not_cut() -> None:
+    client = SlowGemini('{"report": "Звіт."}', [LONGEST_REPORT_S])
+    got = production_llm(client).generate_json("sys", [Turn("user", "питання")], LongReport, None)
+    assert got.report == "Звіт."
+    assert client.now == pytest.approx(LONGEST_REPORT_S)
