@@ -1,0 +1,64 @@
+        uv = shutil.which("uv")
+        assert uv is not None, "uv is not on PATH"
+        env = dict(os.environ)
+        commands = {
+            "ruff": ([uv, "run", "ruff", "check", "."], env),
+            "mypy src": ([uv, "run", "mypy", "src"], env),
+            "lint-imports": ([uv, "run", "lint-imports"], {**env, "PYTHONPATH": "src"}),
+        }
+        failed = []
+        for name, (command, environ) in commands.items():
+            done = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, timeout=600, env=environ)
+            if done.returncode != 0:
+                failed.append(f"{name} (exit {done.returncode}):\n{(done.stdout + done.stderr)[-1500:]}")
+>       assert not failed, "\n\n".join(failed)
+E       AssertionError: ruff (exit 1):
+E         
+E           |                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E         2 | R=Path('.')
+E         3 | rows=[json.loads(m) for m in re.findall(r'<!-- row: (\{.*\}) -->', open('.engine/testing/ledger.md').read())]
+E           |
+E         help: Organize imports
+E         
+E         E702 Multiple statements on one line (semicolon)
+E          --> tasks/done/755-open-item-testing-review/nums.py:1:71
+E           |
+E         1 | import sys,json,re; sys.path.insert(0,'.claude/hooks'); import testing; from pathlib import Path
+E           |                                                                       ^
+E         2 | R=Path('.')
+E         3 | rows=[json.loads(m) for m in re.findall(r'<!-- row: (\{.*\}) -->', open('.engine/testing/ledger.md').read())]
+E           |
+E         
+E         E501 Line too long (146 > 110)
+E           --> tasks/done/755-open-item-testing-review/nums.py:9:111
+E            |
+E          7 | …-first','deep-change-question','deep-research-agent','fde-case','answer-trace','eval-set'}
+E          8 | …ep-research-agent','fde-case','answer-trace','eval-set'}
+E          9 | …'task28',task28),('new8',new8),('v0144',v144),('old35',set(rev[1]['slices'])-new8)]:
+E            |                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E         10 | …
+E         11 | …
+E            |
+E         
+E         E701 Multiple statements on one line (colon)
+E           --> tasks/done/755-open-item-testing-review/nums.py:12:22
+E            |
+E         10 |     print(name,len(s),'::',testing.review_numbers(R,s))
+E         11 | print(sorted(allb-set(rev[1]['slices'])))
+E         12 | for s in sorted(new8): print(s, testing.overseer_check_4(R,s))
+E            |                      ^
+E         
+E         Found 8 errors.
+E         [*] 1 fixable with `--fix`.
+E         
+E       assert not ['ruff (exit 1):\n\n  |                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^...rint(s, testing.overseer_check_4(R,s))\n   |                      ^\n\nFound 8 errors.\n[*] 1 fixable with `--fix`.\n']
+
+tests/contract/one_conversation_block/test_ocb_block.py:226: AssertionError
+=========================== short test summary info ============================
+FAILED tests/contract/one_conversation_block/test_ocb_block.py::test_acceptance_4_ruff_mypy_src_and_lint_imports_are_green
+1 failed, 1994 passed in 406.15s (0:06:46)
+exit 1
+
+# re-run after removing tasks/done/755-open-item-testing-review/nums.py (my own counting script, ruff-unclean, left in the tree during the run):
+$ uv run pytest -q -p no:cacheprovider -n0 tests/contract/one_conversation_block/test_ocb_block.py::test_acceptance_4_ruff_mypy_src_and_lint_imports_are_green
+1 passed in 2.30s

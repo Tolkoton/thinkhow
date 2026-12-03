@@ -1,0 +1,75 @@
+$ review_numbers (testing.py) on slice sets of .engine/testing/ledger.md at 34d9003
+all 43 :: Invariants: записано 153 у 40 slice-ах; «немає — причина» — 3; slice contract без розділу — 0. Помилки в коді, який уже пройшов contract tests tester-а (41 slice-ів): overseer заблокував за перевіркою №4 — 1, пропустив (PASS) із test gaps — 14; інтеграційних тестів упало — 1.
+this-task-38 38 :: Invariants: записано 128 у 35 slice-ах; «немає — причина» — 3; slice contract без розділу — 0. Помилки в коді, який уже пройшов contract tests tester-а (36 slice-ів): overseer заблокував за перевіркою №4 — 0, пропустив (PASS) із test gaps — 13; інтеграційних тестів упало — 1.
+this-task-28 28 :: Invariants: записано 96 у 26 slice-ах; «немає — причина» — 2; slice contract без розділу — 0. Помилки в коді, який уже пройшов contract tests tester-а (26 slice-ів): overseer заблокував за перевіркою №4 — 0, пропустив (PASS) із test gaps — 11; інтеграційних тестів упало — 1.
+new-since-504 8 :: Invariants: записано 39 у 8 slice-ах; «немає — причина» — 0; slice contract без розділу — 0. Помилки в коді, який уже пройшов contract tests tester-а (8 slice-ів): overseer заблокував за перевіркою №4 — 1, пропустив (PASS) із test gaps — 1; інтеграційних тестів упало — 0.
+built-on-v0.14.4+ 6 :: Invariants: записано 29 у 6 slice-ах; «немає — причина» — 0; slice contract без розділу — 0. Помилки в коді, який уже пройшов contract tests tester-а (6 slice-ів): overseer заблокував за перевіркою №4 — 1, пропустив (PASS) із test gaps — 1; інтеграційних тестів упало — 0.
+reviewed-by-504 35 :: Invariants: записано 114 у 32 slice-ах; «немає — причина» — 3; slice contract без розділу — 0. Помилки в коді, який уже пройшов contract tests tester-а (33 slice-ів): overseer заблокував за перевіркою №4 — 0, пропустив (PASS) із test gaps — 13; інтеграційних тестів упало — 1.
+# the 5 slices with a point-(b) decision after the review_task row of 2026-11-11 (not in this task's 38):
+['answer-trace', 'deep-change-question', 'deep-research-agent', 'eval-set', 'fde-case']
+# overseer_check_4 (BLOCKs on #4, PASSes with test_gaps) of the 8 slices new since 504:
+answer-trace (0, 1)
+deep-change-question (0, 0)
+deep-research-agent (0, 0)
+deep-research-confirm-first (0, 0)
+document-upload (0, 0)
+eval-set (1, 0)
+fde-case (0, 0)
+finish-answer (0, 0)
+
+$ python3 .claude/hooks/testing.py stats
+point (a) decisions: 43; the tester: 41 of 43 (95 %)
+decided by the risk policy: 2 (the tester 1, the builder 1); by the manager: 41
+  builder — router-unknown-fact (2026-10-25): No mandatory case applies. hardest_seams is empty, ratified_thresholds is empty, and no consumers are given, so O1, O2 and O3 do not hold. The note says the slice 'stands alone, one block', so earlier_in_block is not counted and O4 does not
+  builder — eval-set (2026-12-01): risk policy: no risk signal: neither the title, «Goal» nor «Seam» names money, user data kept, deleted or migrated, sign-in, rights or security, or a public contract, no path it names matches the risk paths, and the feature does not mark th
+
+$ python3 .claude/hooks/testing.py replay
+replay of /home/lao/projects/thinkhow (policy risk as configured; replayed as `risk`)
+slices with the tester: before 41 of 43, under the risk policy 11 of 43
+disputes that ended «the code was wrong» (the tester's real findings): 2 test(s) on 2 slice(s)
+  router-eval (point (b), block tests): the builder at (a), but point (b) is unchanged: the finding stays — tests/contract/thinking_models_router_block/test_tmr_block.py::test_s1_to_s3_the_cards_of_cases_yaml_are_exactly_the_18_cards_and_each_file_is_its_id
+  conversation-loop (point (b), catch-up tests (the last hand-in before the dispute)): the builder at (a), but point (b) is unchanged: the finding stays — tests/contract/conversation_loop/test_cloop_catchup_disputed_q3_artifact.py::test_smoke_writes_its_output_to_the_artifact
+per slice:
+  skel-platform: was tester, now tester — the contract's title, Goal or Seam says «oauth2»
+  skel-knowledge: was tester, now builder
+  skel-facilitation: was tester, now builder
+  skel-workspace: was tester, now tester — the contract's title, Goal or Seam says «Правило доступу»
+  skel-web: was tester, now builder
+  skel-learning: was tester, now builder
+  skel-guards-deploy: was tester, now tester — the contract's title, Goal or Seam says «OAuth»
+  voice-language: was tester, now builder
+  voice-dictation: was tester, now builder
+  voice-reply-language: was tester, now builder
+  minimal-design: was tester, now builder
+  continuous-analysis: was tester, now tester — the contract's title, Goal or Seam says «правила доступу»
+  facilitator-free-mode: was tester, now builder
+  cards-library: was tester, now builder
+  router: was tester, now builder
+  router-eval: was tester, now builder
+  research-quick: was tester, now tester — the contract's title, Goal or Seam says «грош»
+  research-display: was tester, now builder
+  fact-answer: was tester, now builder
+  research-deep: was tester, now builder
+  research-live: was tester, now builder
+  router-unknown-fact: was builder, now tester — the contract's title, Goal or Seam says «грош»
+  product-cards: was tester, now tester — the contract's title, Goal or Seam says «грош»
+  product-router-eval: was tester, now builder
+  voice-synthesis: was tester, now tester — the contract's title, Goal or Seam says «auth»
+  conversation-loop: was tester, now builder
+  spoken-replies: was tester, now builder
+  conversation-resilience: was tester, now builder
+  knowledge-versions: was tester, now builder
+  analysis-rules: was tester, now builder
+  synthesizer: was tester, now builder
+  notes-readers: was tester, now builder
+  starting-notes: was tester, now builder
+  step-results: was tester, now tester — the contract's title, Goal or Seam says «правила доступу»
+  one-conversation: was tester, now builder
+  finish-answer: was tester, now builder
+  document-upload: was tester, now tester — the contract's title, Goal or Seam says «encrypted»
+  deep-research-confirm-first: was tester, now builder
+  deep-change-question: was tester, now builder
+  deep-research-agent: was tester, now builder
+  fde-case: was tester, now builder
+  answer-trace: was tester, now tester — the contract's title, Goal or Seam says «auth»
+  eval-set: was builder, now builder
