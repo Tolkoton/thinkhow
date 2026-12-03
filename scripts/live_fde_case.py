@@ -14,6 +14,7 @@ the new ones, the `cards/` hash and the `rules.md` blob (E0), and what search fo
 import functools
 import json
 import sys
+import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
@@ -111,7 +112,7 @@ def main() -> int:
     documents = json.loads((FIXTURES / "documents.json").read_text(encoding="utf-8"))["entries"]
     turns = json.loads((FIXTURES / "turns.json").read_text(encoding="utf-8"))
     doc = documents[0]
-    storage = LocalStorage(Path(card_conversations.tempfile.mkdtemp(prefix="thinkhow-fde-live-")))
+    storage = LocalStorage(Path(tempfile.mkdtemp(prefix="thinkhow-fde-live-")))
     seed(storage, ROOT / "cards")
     knowledge = current(storage)
     settings = router_eval.product_settings()

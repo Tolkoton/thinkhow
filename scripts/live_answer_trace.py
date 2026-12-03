@@ -200,7 +200,8 @@ def session() -> Any:
     from google.auth.transport.requests import AuthorizedSession
 
     credentials, _ = google.auth.default(scopes=["https://www.googleapis.com/auth/cloud-platform"])
-    return AuthorizedSession(credentials)
+    authorized: Any = AuthorizedSession  # google-auth ships no types for it
+    return authorized(credentials)
 
 
 def read_trace(http: Any, tid: str, wait_s: float = WAIT_S) -> dict[str, Any]:
