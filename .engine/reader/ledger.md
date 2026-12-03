@@ -511,3 +511,8 @@
 - Record: tasks/done/431-cleanup-2026-12-03/report.md
 - Reason: The references I could check say what the report says they say. All four «Що зробити» items have an answer, the report raises no question for the owner, and the technical terms the owner reads are in English (nightly, simplifier, commit, subagent).
 - Request: 20261203T095739Z-1d7961 (attempt 1)
+
+## 2026-12-03T10:51:22Z — 770-open-item-auto-deploy-d067a9c — READER_PASS
+- Record: tasks/done/770-open-item-auto-deploy-d067a9c/report.md
+- Reason: Every reference I could check matches: the journal lines, Сонько's --retry output, commit 9e9b150 and the proposal file 771. The only item in «Що зробити» was to carry out the answer (б) and record it, and the report does both. No open question is left for the owner, and the technical terms are in English. The checks at 10:50Z (describe and dry-run) were never recorded anywhere, so I could not verify them.
+- Request: 20261203T105103Z-13be2e (attempt 1)
