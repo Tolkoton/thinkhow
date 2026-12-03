@@ -461,3 +461,8 @@
 - Record: tasks/done/748-open-item-test-gap-on-turn-1-when-the-router-answe/report.md
 - Reason: All four questions hold. Every reference I could check says what the report claims. The one item of «Що зробити» is answered: the test was added, red runs are shown for each named defect plus a green run, the code is unchanged and the fast suite was run. There are no open questions for the owner, and the engine terms in the report are in English.
 - Request: 20261203T045228Z-5f700d (attempt 1)
+
+## 2026-12-03T04:54:44Z — 751-open-item-stop-gate-fails-a-live-only-test-file — READER_PASS
+- Record: tasks/done/751-open-item-stop-gate-fails-a-live-only-test-file/report.md
+- Reason: Every reference I could check holds: gate.py lines 468, 853 and 918, the addopts line in pyproject.toml, the empty TEST_CMD/LINT_CMD/TYPECHECK_CMD, the live-only test file, task 735's report and commit ced596d. The one «Що зробити» item (engine fix, sent via .engine/to-engine/) is answered by the engine note, which proposes the change and three engine tests for «готово». There is no open question for the owner, and the technical terms stay English.
+- Request: 20261203T045409Z-4627d9 (attempt 1)
