@@ -466,3 +466,8 @@
 - Record: tasks/done/751-open-item-stop-gate-fails-a-live-only-test-file/report.md
 - Reason: Every reference I could check holds: gate.py lines 468, 853 and 918, the addopts line in pyproject.toml, the empty TEST_CMD/LINT_CMD/TYPECHECK_CMD, the live-only test file, task 735's report and commit ced596d. The one «Що зробити» item (engine fix, sent via .engine/to-engine/) is answered by the engine note, which proposes the change and three engine tests for «готово». There is no open question for the owner, and the technical terms stay English.
 - Request: 20261203T045409Z-4627d9 (attempt 1)
+
+## 2026-12-03T05:03:01Z — 753-open-item-test-gap-a-stream-whose-first-attempt-yi — READER_PASS
+- Record: tasks/done/753-open-item-test-gap-a-stream-whose-first-attempt-yi/report.md
+- Reason: All four questions hold. The test, the fake's `broken_streams`, the `{"int` chunk, the `llm.py:147` reset line and `retryable`'s handling of timeouts match the report. The one item in «Що зробити» (a test that goes red on the defect and green on the code as it is, both runs shown, no code change, fast suite green) is answered. There are no open questions for the owner, and the engine terms stay English. The run outputs are recorded only in the report, so they were not checked.
+- Request: 20261203T050240Z-25d93e (attempt 1)
