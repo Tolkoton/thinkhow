@@ -1,7 +1,7 @@
 """Helper for the minimal-design catch-up tests of the screenshot script (slice tester), from the contract.
 
 `run_script` runs `scripts/screenshots_minimal_design.py` the way the contract's «Exit criterion» does —
-`uv run --with playwright==1.64.1 python scripts/screenshots_minimal_design.py --out <dir>` from the
+`uv run python scripts/screenshots_minimal_design.py --out <dir>` from the
 repository root — with a folder of the test first on `PYTHONPATH`. Its `sitecustomize.py`:
 
 - in every Python process that loads it, wraps `subprocess.Popen` so that a child process (the server, however
@@ -128,7 +128,7 @@ def run_script(tmp_path: Path, breakage: str | None = None, *, drop_dark: bool =
     env["MDCU_CSS"] = str(css)
     env["MDCU_MARK"] = str(mark)
     proc = subprocess.run(
-        [uv, "run", "--with", "playwright==1.64.1", "python", SCRIPT, "--out", str(screens)],
+        [uv, "run", "python", SCRIPT, "--out", str(screens)],
         cwd=REPO,
         env=env,
         capture_output=True,

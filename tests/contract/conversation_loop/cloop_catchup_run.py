@@ -1,7 +1,7 @@
 """Helper for the conversation-loop catch-up tests of the smoke script (slice tester), from the contract.
 
 The contract («Exit criterion»):
-`uv run --with playwright==1.64.1 python scripts/smoke_test_conversation_mode.py` — справжній uvicorn у
+`uv run python scripts/smoke_test_conversation_mode.py` — справжній uvicorn у
 локальному режимі, Chromium 1208; … Після одного `click` на `#talk`: 3 цикли …, у `#live` — 3 репліки людини
 і 3 відповіді, на сервер пішли 3 `/voice`, 3 `/reply` (з `spoken=1`), ≥ 3 `/speak`; на сторінці по 3 позначки
 `talk:speech-end` і `talk:voice-start`, кожна `voice-start` пізніше своєї `speech-end`.
@@ -366,7 +366,7 @@ def run_smoke(tmp: Path, *, rules: list[dict[str, Any]] | None = None, breakage:
     (ARTIFACTS / "smoke.txt").unlink(missing_ok=True)
     try:
         proc = subprocess.run(
-            [uv, "run", "--with", "playwright==1.64.1", "python", SCRIPT],
+            [uv, "run", "python", SCRIPT],
             cwd=REPO,
             env=env,
             capture_output=True,

@@ -2,7 +2,7 @@
 contract.
 
 The contract («Exit criterion»):
-Smoke: `uv run --with playwright==1.64.1 python scripts/smoke_test_conversation_resilience.py` — стенд
+Smoke: `uv run python scripts/smoke_test_conversation_resilience.py` — стенд
 `scripts/talk_harness.py`, локальний режим; друге речення першої відповіді — `/speak` 502 через Playwright
 `route`; після одного `click`: 3 цикли (третій доходить до `listening` після пропущеного речення
 першого), речень на `/speak` 200 менше, ніж запитів, на одне; `navigator.wakeLock.request` —
@@ -430,7 +430,7 @@ def run_smoke(tmp: Path, *, rules: list[dict[str, Any]] | None = None, breakage:
     (ARTIFACTS / "smoke.txt").unlink(missing_ok=True)
     try:
         proc = subprocess.run(
-            [uv, "run", "--with", "playwright==1.64.1", "python", SCRIPT],
+            [uv, "run", "python", SCRIPT],
             cwd=REPO,
             env=env,
             capture_output=True,
