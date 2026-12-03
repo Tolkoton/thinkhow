@@ -26,3 +26,7 @@ PYTHONPATH=src uv run python scripts/live_answer_trace.py --server --since <ча
 Описане вище зроблено і перевірено, або на нього є відповідь власника.
 
 ## Питання до власника
+1. Перевірку зроблено 2026-12-03 о 09:38 UTC: `PYTHONPATH=src uv run python scripts/live_answer_trace.py --server --since 2026-12-01T02:28:02Z` → exit 3, «no live answer with a trace yet» (запис `.engine/artifacts/answer-trace-live/2026-12-03T093824Z-server.md`). Commit задачі 316 викладено 2026-12-01T02:28:02Z (`~/.local/state/thinkhow-deploy/journal.log`, рядок `deployed dffc74e … 316-evaluation-tracing-google … revision=thinkhow-00033-jfx`; нині працює новіша `thinkhow-00034-zfw`). Відтоді в logs сервісу `thinkhow` немає жодного рядка `llm_call` — тобто в ThinkHow ще ніхто не отримав відповіді, а не «відповіді є, але без trace». Без живої відповіді AC2 задачі 316 не перевірити, а писати в ThinkHow від вашого імені я не можу.
+   Варіанти: (а) ви пишете одне будь-яке повідомлення в ThinkHow і відповідаєте тут «так» — я запущу ту саму команду й закрию задачу звітом; (б) «закрити без перевірки» — AC2 лишається не доведеним, локальна перевірка (exit 0, `.engine/artifacts/answer-trace-live/2026-11-30T234913Z.md`) стоїть як єдиний доказ.
+   Порада: (а) — коштує вам одне повідомлення, а trace на сервері (OTLP exporter, права service account на Cloud Trace) локально не перевіряється.
+   Відповідь:
