@@ -451,3 +451,8 @@
 - Record: tasks/done/429-cleanup-2026-12-01/report.md
 - Reason: The nightly output quoted in the report matches the saved file. The metrics lines for b19b31d and e9f0cba exist with the stated totals. Each of the four «Що зробити» items is answered (no SIMPLIFIER CALL, so nothing was removed and nothing was routed). There are no open questions for the owner, and the engine terms stay in English.
 - Request: 20261201T022519Z-0a2580 (attempt 1)
+
+## 2026-12-03T04:44:17Z — 745-open-item-test-gap-a-test-that-a-long-schema-deepr — READER_PASS
+- Record: tasks/done/745-open-item-test-gap-a-test-that-a-long-schema-deepr/report.md
+- Reason: Every reference I could check matches. The new tests are in the file. The getattr fallback and Settings.llm_timeout_s are where the report puts them. DeepReport no longer exists in src. Commit efa8db6 is in the task's commits, and 12 + 2 tests gives the reported 14. The task's only «Що зробити» item is answered: both runs are shown, the code is unchanged and the fast suite is reported. There is no open question for the owner, and the engine terms (overseer, runner, hook, schema, commit) stay in English.
+- Request: 20261203T044358Z-743399 (attempt 1)
