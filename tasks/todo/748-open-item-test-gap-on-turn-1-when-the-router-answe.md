@@ -1,8 +1,17 @@
 # 748 — Брак тесту (overseer): On turn 1, when the router answers choose, the router's call and the facilitator's call each carry FIRST_REPLY_LINE exactly once, and only the facilitator's reply is shown to the person
 
 Залежить від: —
-Аудит потрібен: ні
+Потрібна присутність власника: ні
+Режим: соло
+Аудит потрібен: так
+Додаткові сесії: ні
 Відкритий пункт: test-gap-on-turn-1-when-the-router-answers-choose-the-router-s-call-a-eb630878
+
+## Рішення власника
+Слова власника (2026-12-03, сесія Thinkhow; записано Claude зі слів власника): «Продовжуй» — на повідомлення Claude,
+де серед наступних кроків було «Взяти пропозиції з дошки. Їх 15, зокрема прогалини в тестах, `google-auth` і
+`playwright`, які не оновились». Без 743 (власник 2026-11-11: «тут ні») і 749 (резервна копія — «поки що це не
+потрібно»); вибір решти — Claude [не слова власника].
 
 ## Що сталося
 Overseer прийняв юніт `-|728-open-item-test-gap-a-respond-level-test-a-topic-wh|unit 1` (PASS, запит `20261110T145601Z-f1a80f`) і знайшов брак тесту: A route._contents that also adds the line on a choose, while the facilitator's frame carries it a second time (or a state that doubles it), passes every test in the new file, because they try only ask and answer on turn 1 Де: `tests/contract/router/test_rt_gap_first_reply_of_an_ask_or_answer.py`. Вердикт — у ledger: `python3 .claude/hooks/journal.py show ledger`.
