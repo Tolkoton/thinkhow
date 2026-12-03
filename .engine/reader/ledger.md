@@ -476,3 +476,8 @@
 - Record: tasks/done/755-open-item-testing-review/report.md
 - Reason: All four questions hold. Every reference I could check says what the report claims. Each item of «Що зробити» is either done or has a stated reason, including why the two owner questions are not asked again (the owner answered «504 1а 2а» and set a repeat condition of 10 slices on the updated engine, which is not met yet: 6). There are no open questions for the owner, and engine terms are in English.
 - Request: 20261203T051633Z-66ea95 (attempt 1)
+
+## 2026-12-03T05:28:16Z — 759-open-item-test-gap-update-only-retry-keeps-300 — READER_PASS
+- Record: tasks/done/759-open-item-test-gap-update-only-retry-keeps-300/report.md
+- Reason: All four checks pass. The test the report describes is at tests/platform/test_measured_limits.py:181-188 and does what the report says. It covers the task's one «Що зробити» item, using the second of the two options the task names. The commit and the overseer ID check out, there is no open question for the owner, and the technical terms are in English.
+- Request: 20261203T052757Z-772fed (attempt 1)
