@@ -491,3 +491,8 @@
 - Record: tasks/done/761-open-item-du-catchup-smoke-flaky/report.md
 - Reason: All four questions hold. Every file and line reference I could open says what the report and the engine note claim. Each of the three «Що зробити» items has an answer: reproduction was done but did not reproduce, no condition was found and the likeliest one is named as unproven, and the cause was not removed, with the reason given. There is no open question for the owner, and the engine terms stay in English.
 - Request: 20261203T092633Z-e49dbb (attempt 1)
+
+## 2026-12-03T09:38:01Z — 764-open-item-test-gap-a-test-that-posts-reply-through — READER_PASS
+- Record: tasks/done/764-open-item-test-gap-a-test-that-posts-reply-through/report.md
+- Reason: All four questions hold. The references I could check say what the report claims. The one item in «Що зробити» is answered: a new test with a green run and a red run under mutation, production code left unchanged, and the full suite run. The report has no open questions for the owner, and the engine terms in it are in English.
+- Request: 20261203T093741Z-8e9f18 (attempt 1)
